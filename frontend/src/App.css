@@ -1,0 +1,63 @@
+body {
+  margin: 0;
+  background: #f5f7fb;
+  color: #202938;
+  font-family: Arial, sans-serif;
+}
+
+.app {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.header,
+nav,
+.summary,
+.transaction {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.header,
+.transaction {
+  justify-content: space-between;
+}
+
+button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button.active {
+  background: #3159a8;
+  color: white;
+}
+
+.summary {
+  margin: 24px 0;
+}
+
+.summary-card,
+.transaction {
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.summary-card {
+  flex: 1;
+}
+
+.summary-card p,
+.transaction p {
+  margin: 0 0 8px;
+  color: #667085;
+}
+
+.transaction {
+  margin: 10px 0;
+}
