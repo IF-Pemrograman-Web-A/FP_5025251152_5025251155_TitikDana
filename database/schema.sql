@@ -5,14 +5,11 @@ CREATE DATABASE IF NOT EXISTS titikdana
 USE titikdana;
 
 CREATE TABLE users (
-  id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  google_sub    VARCHAR(64)     NOT NULL COMMENT 'ID unik akun Google (klaim "sub")',
-  email         VARCHAR(255)    NOT NULL,
-  name          VARCHAR(100)    NOT NULL,
-  avatar_url    VARCHAR(500)    NULL,
-  created_at    TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at    TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  last_login_at TIMESTAMP       NULL,
+  id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  google_sub VARCHAR(64)     NOT NULL COMMENT 'ID unik akun Google (klaim "sub")',
+  email      VARCHAR(255)    NOT NULL,
+  name       VARCHAR(100)    NOT NULL,
+  created_at TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
   PRIMARY KEY (id),
   UNIQUE KEY uq_users_google_sub (google_sub),
@@ -26,12 +23,10 @@ CREATE TABLE wallets (
   type            ENUM('cash','bank','e_wallet','other') NOT NULL DEFAULT 'cash',
   initial_balance DECIMAL(15,2)   NOT NULL DEFAULT 0.00
                   COMMENT 'Hanya boleh diubah selama kantong belum punya transaksi',
-  created_at      TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at      TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
   PRIMARY KEY (id),
   UNIQUE KEY uq_wallets_user_name (user_id, name),
-  UNIQUE KEY uq_wallets_id_user   (id, user_id),   -- target composite FK dari transactions
+  UNIQUE KEY uq_wallets_id_user   (id, user_id),
 
   CONSTRAINT fk_wallets_user
     FOREIGN KEY (user_id) REFERENCES users (id),
@@ -40,17 +35,14 @@ CREATE TABLE wallets (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE categories (
-  id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id    BIGINT UNSIGNED NOT NULL,
-  name       VARCHAR(100)    NOT NULL,
-  type       ENUM('income','expense') NOT NULL,
-  is_active  TINYINT(1)      NOT NULL DEFAULT 1,
-  created_at TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  id      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  name    VARCHAR(100)    NOT NULL,
+  type    ENUM('income','expense') NOT NULL,
 
   PRIMARY KEY (id),
   UNIQUE KEY uq_categories_user_type_name (user_id, type, name),
-  UNIQUE KEY uq_categories_id_user        (id, user_id),  -- target composite FK dari transactions
+  UNIQUE KEY uq_categories_id_user        (id, user_id),
 
   CONSTRAINT fk_categories_user
     FOREIGN KEY (user_id) REFERENCES users (id)
@@ -67,23 +59,18 @@ CREATE TABLE transactions (
   transaction_date DATE            NOT NULL,
   note             VARCHAR(255)    NULL,
   receipt_path     VARCHAR(255)    NULL COMMENT 'Path foto struk hasil unggah (opsional)',
-  created_at       TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at       TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  created_at       TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP
+                   COMMENT 'Pembeda urutan transaksi pada tanggal yang sama',
 
   PRIMARY KEY (id),
 
-  -- Indeks untuk Beranda, Laporan, dan filter
   KEY idx_tx_user_date        (user_id, transaction_date),
   KEY idx_tx_user_type_date   (user_id, type, transaction_date),
   KEY idx_tx_wallet_date      (wallet_id, transaction_date),
-  KEY idx_tx_to_wallet        (to_wallet_id),
-  KEY idx_tx_category_date    (category_id, transaction_date),
   KEY idx_tx_wallet_user      (wallet_id, user_id),
   KEY idx_tx_to_wallet_user   (to_wallet_id, user_id),
   KEY idx_tx_category_user    (category_id, user_id),
 
-  -- Kepemilikan: wallet & kategori harus milik user yang sama dengan transaksi.
-  -- (Untuk transfer, category_id NULL sehingga FK kategori otomatis dilewati.)
   CONSTRAINT fk_tx_user
     FOREIGN KEY (user_id) REFERENCES users (id),
   CONSTRAINT fk_tx_wallet
@@ -120,8 +107,8 @@ SELECT
       CASE
         WHEN t.wallet_id    = w.id AND t.type = 'income'   THEN  t.amount
         WHEN t.wallet_id    = w.id AND t.type = 'expense'  THEN -t.amount
-        WHEN t.wallet_id    = w.id AND t.type = 'transfer' THEN -t.amount  -- transfer keluar
-        WHEN t.to_wallet_id = w.id AND t.type = 'transfer' THEN  t.amount  -- transfer masuk
+        WHEN t.wallet_id    = w.id AND t.type = 'transfer' THEN -t.amount
+        WHEN t.to_wallet_id = w.id AND t.type = 'transfer' THEN  t.amount
         ELSE 0
       END)
     FROM transactions t
@@ -130,5 +117,5 @@ SELECT
   EXISTS (
     SELECT 1 FROM transactions t
     WHERE t.wallet_id = w.id OR t.to_wallet_id = w.id
-  )                 AS has_transactions   -- 1 = saldo awal sudah terkunci
+  )                 AS has_transactions
 FROM wallets w;

@@ -2,15 +2,15 @@ USE titikdana;
 
 SET NAMES utf8mb4;
 
-INSERT INTO users (id, google_sub, email, name, avatar_url) VALUES
-  (1, 'demo-google-sub-0001', 'demo@titikdana.test',  'Pengguna Demo',  NULL),
-  (2, 'demo-google-sub-0002', 'tamu@titikdana.test',  'Pengguna Kedua', NULL);
+INSERT INTO users (id, google_sub, email, name) VALUES
+  (1, 'demo-google-sub-0001', 'demo@titikdana.test',  'Pengguna Demo'),
+  (2, 'demo-google-sub-0002', 'tamu@titikdana.test',  'Pengguna Kedua');
 
 INSERT INTO wallets (id, user_id, name, type, initial_balance) VALUES
   (1, 1, 'Tunai',    'cash',     300000.00),
   (2, 1, 'Bank',     'bank',    2500000.00),
   (3, 1, 'E-wallet', 'e_wallet', 150000.00),
-  (4, 2, 'Tunai',    'cash',     100000.00);   -- milik user 2, untuk menguji isolasi data
+  (4, 2, 'Tunai',    'cash',     100000.00);
 
 INSERT INTO categories (id, user_id, name, type) VALUES
   -- pemasukan
