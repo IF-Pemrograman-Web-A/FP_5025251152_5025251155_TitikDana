@@ -6,7 +6,6 @@ namespace App\Helpers;
 
 final class Request
 {
-    /** Diisi oleh AuthMiddleware untuk route yang membutuhkan login. */
     public ?int $userId = null;
 
     public function __construct(
