@@ -30,20 +30,14 @@ CREATE TRIGGER trg_tx_validate_category_bi
 BEFORE INSERT ON transactions
 FOR EACH ROW
 BEGIN
-  DECLARE v_type   VARCHAR(10);
-  DECLARE v_active TINYINT(1);
+  DECLARE v_type VARCHAR(10);
 
   IF NEW.type IN ('income','expense') THEN
-    SELECT type, is_active INTO v_type, v_active
-      FROM categories WHERE id = NEW.category_id;
+    SELECT type INTO v_type FROM categories WHERE id = NEW.category_id;
 
     IF v_type <> NEW.type THEN
       SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Jenis kategori tidak sesuai dengan jenis transaksi';
-    END IF;
-    IF v_active = 0 THEN
-      SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Kategori tidak aktif dan tidak dapat dipakai';
     END IF;
   END IF;
 END$$
@@ -52,20 +46,14 @@ CREATE TRIGGER trg_tx_validate_category_bu
 BEFORE UPDATE ON transactions
 FOR EACH ROW
 BEGIN
-  DECLARE v_type   VARCHAR(10);
-  DECLARE v_active TINYINT(1);
+  DECLARE v_type VARCHAR(10);
 
   IF NEW.type IN ('income','expense') THEN
-    SELECT type, is_active INTO v_type, v_active
-      FROM categories WHERE id = NEW.category_id;
+    SELECT type INTO v_type FROM categories WHERE id = NEW.category_id;
 
     IF v_type <> NEW.type THEN
       SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Jenis kategori tidak sesuai dengan jenis transaksi';
-    END IF;
-    IF v_active = 0 AND NOT (NEW.category_id <=> OLD.category_id) THEN
-      SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Kategori tidak aktif dan tidak dapat dipakai';
     END IF;
   END IF;
 END$$

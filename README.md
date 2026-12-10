@@ -18,7 +18,7 @@ TitikDana membantu pengguna mengetahui:
 
 - **Beranda** — menampilkan ringkasan saldo, kantong, dan transaksi terbaru.
 - **Kantong** — menampilkan dan mengelola kantong milik pengguna.
-- **Laporan** — menampilkan grafik, ringkasan, transaksi, dan fitur ekspor.
+- **Laporan** — menampilkan grafik, ringkasan, dan transaksi sesuai filter.
 - **Profil** — menampilkan informasi akun dan menyediakan fitur logout.
 
 ## Fitur Utama
@@ -52,13 +52,17 @@ Saldo awal kantong dapat diubah selama kantong tersebut belum memiliki transaksi
 
 #### Pemasukan
 
-Pengguna memilih kantong tujuan, kategori pemasukan, nominal, dan tanggal. Catatan dapat ditambahkan secara opsional. Setelah disimpan, nominal pemasukan menambah saldo kantong yang dipilih.
+Pengguna memilih kantong tujuan, kategori pemasukan, nominal, dan tanggal. Catatan dan foto stru dapat ditambahkan secara opsional. Setelah disimpan, nominal pemasukan menambah saldo kantong yang dipilih.
 
 #### Pengeluaran
 
-Pengguna memilih kantong sumber, kategori pengeluaran, nominal, dan tanggal. Catatan dapat ditambahkan secara opsional. Setelah disimpan, nominal pengeluaran mengurangi saldo kantong yang dipilih.
+Pengguna memilih kantong sumber, kategori pengeluaran, nominal, dan tanggal. Catatan dan foto struk dapat ditambahkan secara opsional. Setelah disimpan, nominal pengeluaran mengurangi saldo kantong yang dipilih.
 
 Pengeluaran ditolak apabila saldo kantong sumber tidak mencukupi untuk melakukan transaksi.
+
+#### Foto Struk
+
+Foto struk diunggah bersama transaksi pemasukan atau pengeluaran (tanpa endpoint khusus) dan dapat diganti saat transaksi diubah. Backend memvalidasi tipe dan ukuran file sebelum menyimpannya. Transaksi transfer tidak memiliki foto struk.
 
 #### Transfer Antar-Kantong
 
@@ -80,17 +84,14 @@ Halaman Laporan membantu pengguna memahami pola keuangannya melalui:
 - Ringkasan total pemasukan dan pengeluaran.
 - Daftar transaksi yang sesuai dengan filter.
 - Filter rentang tanggal dan kantong.
-- Ekspor laporan berdasarkan periode harian, mingguan, bulanan, atau tahunan.
-
-Format ekspor laporan menggunakan **CSV**.
 
 Transfer antar-kantong tidak dimasukkan ke perhitungan pemasukan dan pengeluaran pada laporan.
 
 ### 4. Profil
 
-Halaman Profil menampilkan informasi akun pengguna. Pengguna masuk menggunakan akun Google dan dapat:
+Halaman Profil menampilkan informasi akun pengguna (nama dan email) yang diambil dari akun Google, dengan inisial nama sebagai pengganti foto profil. Pengguna masuk menggunakan akun Google dan dapat:
 
-- Melihat atau mengubah informasi profil yang tersedia.
+- Melihat informasi akun.
 - Logout dari aplikasi.
 
 TitikDana tidak menyediakan pendaftaran atau login menggunakan kata sandi aplikasi. Akun pengguna dibuat atau dikenali melalui proses login Google.
@@ -100,13 +101,13 @@ TitikDana tidak menyediakan pendaftaran atau login menggunakan kata sandi aplika
 1. Pengguna login menggunakan Google.
 2. Pengguna membuat kantong dan mengisi saldo awalnya.
 3. Pengguna membuat atau memilih kategori pemasukan dan pengeluaran.
-4. Pengguna menambahkan pemasukan, pengeluaran, atau transfer.
+4. Pengguna menambahkan pemasukan, pengeluaran (dengan foto struk jika ada), atau transfer.
 5. Sistem memvalidasi transaksi dan memastikan saldo mencukupi jika transaksi mengurangi saldo kantong.
 6. Saldo kantong terkait diperbarui.
 7. Pengguna melihat total saldo, ringkasan periode, dan maksimal lima transaksi terbaru di Beranda.
 8. Pengguna melihat kantong dan saldo masing-masing di halaman Kantong.
-9. Pengguna memfilter, melihat grafik, dan mengekspor laporan dalam format CSV di halaman Laporan.
-10. Pengguna mengelola informasi akun atau logout dari halaman Profil.
+9. Pengguna memfilter dan melihat grafik serta ringkasan di halaman Laporan.
+10. Pengguna melihat informasi akun atau logout dari halaman Profil.
 
 ## Aturan Perhitungan Saldo
 
@@ -144,7 +145,11 @@ Tabel inti yang direncanakan:
 - `categories` — kategori pemasukan atau pengeluaran.
 - `transactions` — pemasukan, pengeluaran, dan transfer.
 
-Transaksi pemasukan atau pengeluaran terhubung ke satu kantong dan satu kategori. Transaksi transfer mencatat kantong asal dan kantong tujuan; kategori tidak diperlukan untuk transfer.
+Transaksi pemasukan atau pengeluaran terhubung ke satu kantong dan satu kategori, serta dapat memiliki foto struk yang path-nya disimpan di kolom `receipt_path`. Transaksi transfer mencatat kantong asal dan kantong tujuan serta kategori dan foto struk tidak diperlukan untuk transfer.
+
+### ERD
+
+![ERD](docs/assets/erd.png)
 
 ## Keamanan dan Kepemilikan Data
 
@@ -159,6 +164,8 @@ Backend juga memvalidasi bahwa:
 - Kedua kantong transfer dimiliki oleh pengguna yang sedang login.
 - Saldo kantong sumber mencukupi untuk pengeluaran dan transfer.
 - Saldo awal hanya dapat diubah jika kantong belum memiliki transaksi.
+- Foto struk memiliki tipe dan ukuran file yang diizinkan.
+- Kategori yang sudah dipakai transaksi tidak dapat dihapus.
 
 ## Teknologi
 
@@ -174,7 +181,7 @@ Aplikasi dirancang untuk memenuhi kebutuhan Final Project Pemrograman Web:
 
 - CRUD melalui REST API dan MySQL.
 - Antarmuka responsif untuk ponsel, tablet, dan desktop.
-- Unggah media dengan validasi, termasuk foto struk transaksi.
+- Unggah media dengan validasi, yaitu foto struk transaksi.
 - Interaksi tanpa reload halaman, dengan indikator loading dan pesan hasil.
 - Kode modular dan konfigurasi rahasia disimpan di `.env`.
 - Deployment pada URL publik dengan HTTPS.
@@ -182,27 +189,23 @@ Aplikasi dirancang untuk memenuhi kebutuhan Final Project Pemrograman Web:
 
 ## Endpoint API
 
-Daftar berikut adalah rancangan awal dan perlu disesuaikan dengan implementasi:
+Daftar endpoint berikut sudah diringkas hanya untuk kebutuhan fitur wajib:
 
 | Metode | Endpoint | Kegunaan |
 |---|---|---|
-| `GET` | `/api/auth/google` | Memulai proses login Google |
-| `POST` | `/api/auth/google/callback` | Memvalidasi hasil login Google |
+| `POST` | `/api/auth/google` | Menerima dan memverifikasi Google ID token, lalu membuat sesi |
+| `GET` | `/api/me` | Melihat info pengguna yang sedang login (cek sesi dan data Profil) |
 | `POST` | `/api/logout` | Logout |
-| `GET` | `/api/profile` | Melihat profil pengguna |
-| `PUT` | `/api/profile` | Mengubah informasi profil |
-| `GET` | `/api/wallets` | Melihat daftar kantong |
+| `GET` | `/api/wallets` | Melihat daftar kantong beserta saldo saat ini |
 | `POST` | `/api/wallets` | Membuat kantong |
 | `PUT` | `/api/wallets/{id}` | Mengubah kantong |
 | `DELETE` | `/api/wallets/{id}` | Menghapus kantong |
 | `GET` | `/api/categories` | Melihat daftar kategori |
 | `POST` | `/api/categories` | Membuat kategori |
 | `PUT` | `/api/categories/{id}` | Mengubah kategori |
-| `DELETE` | `/api/categories/{id}` | Menghapus kategori |
-| `GET` | `/api/transactions` | Melihat transaksi, termasuk filter |
-| `POST` | `/api/transactions` | Membuat pemasukan, pengeluaran, atau transfer |
-| `PUT` | `/api/transactions/{id}` | Mengubah transaksi |
+| `DELETE` | `/api/categories/{id}` | Menghapus kategori (ditolak dengan error 409 jika sudah dipakai transaksi) |
+| `GET` | `/api/transactions` | Melihat transaksi dengan filter `wallet_id`, `date_from`, `date_to`, dan `type` |
+| `POST` | `/api/transactions` | Membuat pemasukan, pengeluaran, atau transfer (`multipart/form-data` jika ada foto struk) |
+| `PUT` | `/api/transactions/{id}` | Mengubah transaksi, termasuk mengganti foto struk |
 | `DELETE` | `/api/transactions/{id}` | Menghapus transaksi |
-| `GET` | `/api/dashboard/summary` | Mengambil ringkasan Beranda |
-| `GET` | `/api/reports` | Mengambil data laporan berdasarkan filter |
-| `GET` | `/api/reports/export` | Mengekspor laporan dalam format CSV |
+| `GET` | `/api/summary` | Mengambil total saldo, pemasukan, pengeluaran, serta data grafik per kategori dan per bulan, dengan filter yang sama seperti transaksi (dipakai Beranda dan Laporan) |
