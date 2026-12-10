@@ -1,0 +1,12 @@
+Options -Indexes
+
+RewriteEngine On
+
+# nerusin auth ke php buat jaga jaga
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# semua req ke index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]
