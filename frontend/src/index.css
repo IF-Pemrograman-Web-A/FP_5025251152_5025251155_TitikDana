@@ -6,8 +6,11 @@
   --color-accent: #a27b5c;
   --color-sand: #dcd7c9;
   --color-page: #f7f6f2;
+  --color-merah: #D64545;
+  --color-hijau: #26A673
 }
 
 body {
   font-family: "Poppins", sans-serif;
 }
+

@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 const wallets = [
   { id: 1, type: "Uang tunai", name: "Tunai", balance: "Rp850.000" },
   { id: 2, type: "Rekening bank", name: "Bank", balance: "Rp4.250.000" },
@@ -56,11 +58,32 @@ function formatRupiah(amount) {
   }).format(amount);
 }
 
+const menuItems = ["Beranda", "Kantong", "Laporan", "Profil"];
+
 function App() {
+  const [activeMenu, setActiveMenu] = useState("Beranda");
+
   return (
         <main className="min-h-screen bg-page px-5 py-8 text-brand">
       <div className="mx-auto max-w-5xl">
         <h1 className="text-3xl font-bold">TitikDana</h1>
+
+        <nav className="mt-6 flex gap-2 overflow-x-auto rounded-2xl border border-sand bg-white p-2" aria-label="Menu utama">
+          {menuItems.map((item) => (
+            <button
+              key={item}
+              onClick={() => setActiveMenu(item)}
+              className={
+                "whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors " +
+                (activeMenu === item
+                  ? "bg-brand text-white"
+                  : "text-brand hover:bg-page")
+              }
+            >
+              {item}
+            </button>
+          ))}
+        </nav>
 
         <section className="mt-6 rounded-3xl bg-brand p-6 text-white shadow-sm sm:p-8">
           <p className="text-sm text-white/75">Total saldo saat ini</p>
@@ -74,14 +97,14 @@ function App() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <p className="text-sm text-white/75">Pemasukan bulan ini</p>
-              <p className="mt-2 font-semibold text-[#26A673]">
+              <p className="mt-2 font-semibold text-hijau">
                 +Rp4.500.000
               </p>
             </div>
 
             <div className="text-right">
               <p className="text-sm text-white/75">Pengeluaran bulan ini</p>
-              <p className="mt-2 font-semibold text-[#D64545]">
+              <p className="mt-2 font-semibold text-merah">
                 -Rp782.000
               </p>
             </div>
@@ -92,12 +115,9 @@ function App() {
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold">Kantong Saya</h2>
-            <p className="mt-1 text-sm text-brand-soft">
-              Saldo di setiap kantong
-            </p>
           </div>
 
-          <button className="rounded-xl border border-sand px-4 py-2 text-sm font-semibold text-brand hover:bg-white">
+          <button className="rounded-xl bg-[#F6B93B] px-4 py-2 text-sm font-semibold text-brand transition-colors hover:bg-[#E7A932]">
             Lihat Kantong
           </button>
         </div>
@@ -113,64 +133,54 @@ function App() {
         </div>
       </section>
 
-      <section className="mt-8 rounded-3xl border border-sand bg-white p-5 sm:p-6">
+      <section className="mt-8 rounded-b-[2.5rem] border border-sand bg-white p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold">Transaksi Terbaru</h2>
-            <p className="mt-1 text-sm text-brand-soft">
-              Lima aktivitas terakhir
-            </p>
           </div>
 
-          <button className="text-sm font-semibold text-accent hover:underline">
+          <button className="text-sm font-semibold text-black-500 hover:underline">
             Lihat semua
           </button>
         </div>
 
         <div className="divide-y divide-sand">
           {transactions.map((transaction) => {
-            const isIncome = transaction.type === "income";
-            const isTransfer = transaction.type === "transfer";
+              const isIncome = transaction.type === "income";
+              const isTransfer = transaction.type === "transfer";
+              const markerColor = isIncome ? "bg-hijau" : isTransfer ? "bg-[#F6B93B]" : "bg-merah";
 
-            const icon = isIncome ? "+" : isTransfer ? "↔" : "−";
-            const amountColor = isIncome
-              ? "text-[#3f6b59]"
-              : isTransfer
-                ? "text-accent"
-                : "text-[#a14f41]";
+              return (
+                <article
+                  key={transaction.id}
+                  className="flex items-center justify-between gap-4 py-4"
+                >
+                  <div className="flex min-w-0 items-center gap-4">
+                    <span
+                      aria-hidden="true"
+                      className={"h-20 w-1.5 shrink-0 " + markerColor}
+                    />
 
-            const titleColor = isIncome
-              ? "text-[#3f6b59]"
-              : isTransfer
-                ? "text-accent"
-                : "text-[#a14f41]";
-
-            return (
-              <article
-                key={transaction.id}
-                className="flex items-center justify-between gap-3 py-4"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-page font-bold">
-                    {icon}
-                  </span>
-
-                  <div className="min-w-0">
-                    <h3 className={"truncate font-semibold " + titleColor}> {transaction.title} </h3>
-                    <p className="truncate text-sm text-brand-soft">
-                      {transaction.detail}
-                    </p>
-                    <p className="mt-1 text-xs text-brand-soft">{transaction.date}</p>
+                    <div className="min-w-0">
+                      <h3 className="truncate font-semibold text-brand">
+                        {transaction.title}
+                      </h3>
+                      <p className="truncate text-sm text-brand-soft">
+                        {transaction.detail}
+                      </p>
+                      <p className="mt-1 text-xs text-brand-soft">
+                        {transaction.date}
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <p className={"shrink-0 text-sm font-bold " + amountColor}>
-                  {isIncome ? "+" : isTransfer ? "" : "−"}
-                  {formatRupiah(transaction.amount)}
-                </p>
-              </article>
-            );
-          })}
+                  <p className="shrink-0 text-sm font-bold text-brand">
+                    {isIncome ? "+" : isTransfer ? "" : "−"}
+                    {formatRupiah(transaction.amount)}
+                  </p>
+                </article>
+              );
+            })}
         </div>
       </section>
 
