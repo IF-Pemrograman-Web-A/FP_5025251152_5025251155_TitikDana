@@ -8,7 +8,8 @@ lokal, lalu memeriksa respons dan efeknya pada saldo dan file.
 | File | Fungsi |
 |---|---|
 | `fake_google.py` | Server Google tiruan (meniru endpoint `tokeninfo`) agar login bisa diuji tanpa akun Google |
-| `test_transactions.py` | 74 pemeriksaan otomatis untuk transaksi |
+| `test_summary.py` | 53 pemeriksaan untuk `/api/summary`. Jalankan **pertama** setelah `reset.sql`, karena angkanya dihitung dari data seed murni |
+| `test_transactions.py` | 74 pemeriksaan otomatis untuk transaksi (lihat daftar di bawah) |
 
 Hanya butuh Python 3 (tanpa library tambahan).
 
@@ -23,7 +24,7 @@ Hanya butuh Python 3 (tanpa library tambahan).
 3. Jalankan Google tiruan: `python3 tests/backend/fake_google.py`
 4. Jalankan backend dengan beberapa worker (diperlukan untuk uji paralel):
    `cd backend && PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:8099 -t public public/index.php`
-5. Jalankan pengujian: `python3 tests/backend/test_transactions.py`
+5. Jalankan pengujian (urutan ini penting): `python3 tests/backend/test_summary.py` lalu `python3 tests/backend/test_transactions.py`
 
 Variabel opsional: `API_BASE` (default `http://127.0.0.1:8099`) dan `RECEIPT_DIR`
 (default `backend/storage/receipts`). Skrip membuat data uji sendiri, jadi jalankan
@@ -40,3 +41,4 @@ Variabel opsional: `API_BASE` (default `http://127.0.0.1:8099`) dan `RECEIPT_DIR
 - **Ubah:** nominal, pindah kantong, ganti dan hapus struk, jenis tidak dapat diubah, ditolak jika saldo jadi negatif.
 - **Hapus:** ditolak (409) jika membuat saldo negatif, file struk ikut terhapus, tidak bisa menghapus data orang lain.
 - **Konkurensi:** 4 request paralel yang masing-masing menghabiskan 60% saldo; tepat satu yang berhasil dan saldo tidak pernah negatif.
+- **Ringkasan** (`test_summary.py`): total saldo, pemasukan, dan pengeluaran sama dengan hitungan manual dari seed; transfer tidak dihitung; periode default bulan berjalan; filter kantong; grafik per hari, minggu, dan bulan (`group_by`) dengan titik kosong terisi nol dan periode yang dipotong sesuai rentang; grafik per kategori; isolasi antar-pengguna; filter tidak valid.
