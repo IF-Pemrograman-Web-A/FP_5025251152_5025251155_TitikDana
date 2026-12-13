@@ -1,0 +1,34 @@
+export default function Login({ onGoogleLogin }){
+
+return (
+    <main className="min-h-screen bg-[#F7F6F2] px-5 py-8">
+        <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center justify-center">
+        <section className="w-full max-w-md rounded-b-[3rem] bg-[#A27B5C] p-8 text-white shadow-lg sm:p-10">
+            <p className="text-xl font-bold">TitikDana</p>
+
+        <div className="mt-12">
+            <p className="text-sm font-medium text-white/80"> Selamat datang </p>
+            <h1 className="mt-2 text-3xl font-bold"> Masuk ke TitikDana </h1>
+            <p className="mt-3 leading-6 text-white/90">
+                Gunakan akun Google untuk melanjutkan dan mengelola catatan
+                keuanganmu.
+            </p>
+        </div>
+
+        <button
+            type="button"
+            onClick={onGoogleLogin}
+            className="mt-8 flex w-full items-center justify-center gap-3 rounded-xl bg-white px-5 py-3 font-semibold text-[#2C3639] transition hover:bg-[#F7F6F2]"
+        >
+            <span className="text-lg font-bold text-[#4285F4]">G</span>
+            Masuk dengan Google
+        </button>
+
+        <p className="mt-6 text-center text-xs leading-5 text-white/80">
+            Kelola kantong dan catat transaksi keuanganmu dalam satu tempat.
+        </p>
+        </section>
+    </div>
+    </main>
+);
+}
