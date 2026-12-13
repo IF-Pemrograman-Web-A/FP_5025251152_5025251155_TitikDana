@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Login from "./login.jsx";
 import WalletsPage from "./kantong.jsx";
+import Laporan from "./laporan.jsx";
 
 const initialWallets = [
   { id: 1, type: "Uang tunai", name: "Tunai", balance: "Rp850.000" },
@@ -9,14 +10,16 @@ const initialWallets = [
   { id: 4, type: "Tabungan", name: "Dana Liburan", balance: "Rp1.000.000" },
 ];
 
-const transactions = [
+const initialTransactions = [
   {
     id: 1,
     title: "Makan siang",
     detail: "Makanan & Minuman · Tunai",
     amount: 32000,
     type: "expense",
+    category: "Makanan & Minuman",
     date: "Hari ini, 12.30",
+    dateISO: "2026-12-13",
   },
   {
     id: 2,
@@ -25,6 +28,7 @@ const transactions = [
     amount: 1500000,
     type: "income",
     date: "Hari ini, 09.15",
+    dateISO: "2026-12-13",
   },
   {
     id: 3,
@@ -33,6 +37,7 @@ const transactions = [
     amount: 200000,
     type: "transfer",
     date: "Kemarin, 17.40",
+    dateISO: "2026-12-12",
   },
   {
     id: 4,
@@ -40,7 +45,9 @@ const transactions = [
     detail: "Pendidikan · Bank",
     amount: 125000,
     type: "expense",
+    category: "Pendidikan",
     date: "Kemarin, 14.05",
+    dateISO: "2026-12-12",
   },
   {
     id: 5,
@@ -49,6 +56,7 @@ const transactions = [
     amount: 300000,
     type: "income",
     date: "7 Desember, 10.00",
+    dateISO: "2026-12-07",
   },
 ];
 
@@ -66,6 +74,43 @@ function App() {
   const [activeMenu, setActiveMenu] = useState("Beranda");
   const [showLoginPreview, setShowLoginPreview] = useState(true);
   const [wallets, setWallets] = useState(initialWallets);
+  const [transactions, setTransactions] = useState(initialTransactions);
+  const [showTransactionModal, setShowTransactionModal] = useState(false);
+
+  function handleAddTransaction(event) {
+    event.preventDefault();
+
+    const formData = new FormData(event.currentTarget);
+    const type = formData.get("type");
+    const title = formData.get("title").trim();
+    const category = formData.get("category").trim();
+    const amount = Number(formData.get("amount"));
+    const dateISO = formData.get("dateISO");
+
+    const date = new Date(`${dateISO}T00:00:00`);
+    const dateLabel = new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "long",
+    }).format(date);
+
+    const newTransaction = {
+      id: Date.now(),
+      title,
+      detail: category,
+      amount,
+      type,
+      category,
+      date: dateLabel,
+      dateISO,
+    };
+
+    setTransactions((currentTransactions) => [
+      newTransaction,
+      ...currentTransactions,
+    ]);
+
+    setShowTransactionModal(false);
+  }
 
   function handleAddWallet(newWallet) {
     setWallets((currentWallets) => [
@@ -103,13 +148,22 @@ function App() {
       </header>
 
 {activeMenu === "Kantong" ? (
-  <WalletsPage
-    wallets={wallets}
-    onAddWallet={handleAddWallet}
-  />
+  <WalletsPage wallets={wallets} onAddWallet={handleAddWallet} />
+) : activeMenu === "Laporan" ? (
+  <Laporan transactions={transactions} />
 ) : (
+  <>
+  <button
+    type="button"
+    onClick={() => setShowTransactionModal(true)}
+    aria-label="Tambah pemasukan atau pengeluaran"
+    className="fixed bottom-10 right-10 z-40 flex h-20 w-20 items-center justify-center rounded-full bg-[#F6B93B] text-5xl font-medium leading-none text-brand shadow-lg transition hover:bg-[#E7A932]"
+  >
+    +
+  </button>
+
   <div className="mx-auto max-w-5xl px-5 py-8">
-    {/* summary card */}
+    {/* summary card beranda*/}
     <section className="mt-6 rounded-3xl bg-brand p-6 text-white shadow-sm sm:p-8">
       <p className="text-sm text-white/75">Total saldo saat ini</p>
 
@@ -215,7 +269,109 @@ function App() {
       </div>
     </section>
   </div>
+</>
 )}
+
+{showTransactionModal && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="transaction-modal-title"
+      className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl"
+    >
+      <div className="mb-5 flex items-center justify-between">
+        <h2
+          id="transaction-modal-title"
+          className="text-xl font-bold text-brand"
+        >
+          Tambah Transaksi
+        </h2>
+
+        <button
+          type="button"
+          onClick={() => setShowTransactionModal(false)}
+          aria-label="Tutup formulir"
+          className="text-2xl text-brand-soft hover:text-brand"
+        >
+          ×
+        </button>
+      </div>
+
+      <form onSubmit={handleAddTransaction} className="space-y-4">
+        <label className="block text-sm font-medium text-brand">
+          Jenis transaksi
+          <select
+            name="type"
+            required
+            className="mt-1 w-full rounded-xl border border-sand bg-white px-3 py-2"
+          >
+            <option value="expense">Pengeluaran</option>
+            <option value="income">Pemasukan</option>
+          </select>
+        </label>
+
+        <label className="block text-sm font-medium text-brand">
+          Nama transaksi
+          <input
+            name="title"
+            type="text"
+            required
+            placeholder="Contoh: Makan siang"
+            className="mt-1 w-full rounded-xl border border-sand px-3 py-2"
+          />
+        </label>
+
+        <label className="block text-sm font-medium text-brand">
+          Kategori
+          <input
+            name="category"
+            type="text"
+            required
+            placeholder="Contoh: Makanan & Minuman"
+            className="mt-1 w-full rounded-xl border border-sand px-3 py-2"
+          />
+        </label>
+
+        <label className="block text-sm font-medium text-brand">
+          Jumlah (Rp)
+          <input
+            name="amount"
+            type="number"
+            min="1"
+            required
+            placeholder="Contoh: 32000"
+            className="mt-1 w-full rounded-xl border border-sand px-3 py-2"
+          />
+        </label>
+
+        <label className="block text-sm font-medium text-brand">
+          Tanggal
+          <input
+            name="dateISO"
+            type="date"
+            required
+            defaultValue={new Date(
+              Date.now() - new Date().getTimezoneOffset() * 60000,
+            )
+              .toISOString()
+              .slice(0, 10)}
+            className="mt-1 w-full rounded-xl border border-sand px-3 py-2"
+          />
+        </label>
+
+        <button
+          type="submit"
+          className="w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white transition hover:bg-brand-soft"
+        >
+          Simpan transaksi
+        </button>
+      </form>
+    </section>
+  </div>
+
+)}
+
 </main>
 );
 }
