@@ -1,4 +1,3 @@
-"""Uji GET /api/summary terhadap data seed (jalankan setelah reset.sql, sebelum test lain)."""
 import json, os, datetime, calendar, urllib.request, urllib.error, http.cookiejar
 
 B = os.environ.get('API_BASE', 'http://127.0.0.1:8099')
@@ -33,13 +32,13 @@ q = '/api/summary'
 print('== ANGKA DASAR (data seed pengguna demo)')
 s, j = A.call('GET', f'{q}?date_from=2026-11-01&date_to=2026-11-30'); d = j['data']
 check('200 tanpa grafik secara default', s == 200 and 'charts' not in d, j)
-check('total saldo terkini semua kantong = 8.180.000', d['total_balance'] == '8180000.00', d['total_balance'])
+check('total saldo terkini semua kantong = 5.230.000', d['total_balance'] == '5230000.00', d['total_balance'])
 check('pemasukan November = 3.150.000', d['total_income'] == '3150000.00', d['total_income'])
 check('pengeluaran November = 882.000 (transfer tidak dihitung)', d['total_expense'] == '882000.00', d['total_expense'])
 check('periode dikembalikan', d['period'] == {'date_from': '2026-11-01', 'date_to': '2026-11-30'})
 s, j = A.call('GET', f'{q}?date_from=2026-12-01&date_to=2026-12-31'); d = j['data']
 check('Desember: 3.100.000 masuk, 138.000 keluar', d['total_income'] == '3100000.00' and d['total_expense'] == '138000.00', d)
-check('total saldo tidak ikut periode (tetap 8.180.000)', d['total_balance'] == '8180000.00')
+check('total saldo tidak ikut periode (tetap 5.230.000)', d['total_balance'] == '5230000.00')
 s, j = A.call('GET', f'{q}?date_from=2026-01-01&date_to=2026-01-31'); d = j['data']
 check('periode kosong -> 0.00 semua', d['total_income'] == '0.00' and d['total_expense'] == '0.00', d)
 
@@ -50,9 +49,11 @@ s, j = A.call('GET', f'{q}?date_from=2026-12-01'); check('hanya date_from -> dat
 check('  ...dan total mencakup semua sesudahnya', j['data']['total_income'] == '3100000.00', j['data'])
 
 print('== FILTER KANTONG')
-s, j = A.call('GET', f'{q}?wallet_id=2&date_from=2026-11-01&date_to=2026-11-30'); d = j['data']
-check('Bank: saldo 7.080.000', d['total_balance'] == '7080000.00', d['total_balance'])
-check('Bank: masuk 3.000.000, keluar 710.000 (transfer keluar tidak dihitung)', d['total_income'] == '3000000.00' and d['total_expense'] == '710000.00', d)
+s, j = A.call('GET', f'{q}?wallet_id=3&date_from=2026-11-01&date_to=2026-11-30'); d = j['data']
+check('Bank: saldo 580.000', d['total_balance'] == '580000.00', d['total_balance'])
+check('Bank: masuk 0 (pemasukan hanya ke Kantong Utama), keluar 710.000 (transfer keluar tidak dihitung)', d['total_income'] == '0.00' and d['total_expense'] == '710000.00', d)
+s, j = A.call('GET', f'{q}?wallet_id=1&date_from=2026-11-01&date_to=2026-11-30'); d = j['data']
+check('Kantong Utama: saldo 3.800.000, masuk 3.150.000, keluar 0 (semua pengeluaran dari kantong lain)', d['total_balance'] == '3800000.00' and d['total_income'] == '3150000.00' and d['total_expense'] == '0.00', d)
 s, j = Bc.call('GET', f'{q}?wallet_id=1'); check('kantong orang lain 404', s == 404, j)
 s, j = A.call('GET', f'{q}?wallet_id=99999'); check('kantong tak ada 404', s == 404, j)
 
@@ -77,7 +78,7 @@ s, j = A.call('GET', f'{q}?date_from=2026-12-01&include=charts'); ot = j['data']
 check('rentang terbuka diturunkan dari data (1-7 Des -> per hari)', ot['granularity'] == 'day' and ot['points'][0]['period'] == '2026-12-01' and ot['points'][-1]['period'] == '2026-12-07', (ot['granularity'], ot['points'][:1], ot['points'][-1:]))
 s, j = A.call('GET', f'{q}?date_from=2026-01-01&date_to=2026-01-31&include=charts'); c = j['data']['charts']
 check('periode kosong: kategori kosong, titik tetap 0', c['expense_by_category'] == [] and all(p['income'] == '0.00' for p in c['over_time']['points']))
-s, j = A.call('GET', f'{q}?wallet_id=3&date_from=2026-11-01&date_to=2026-11-30&include=charts')
+s, j = A.call('GET', f'{q}?wallet_id=4&date_from=2026-11-01&date_to=2026-11-30&include=charts')
 check('grafik ikut filter kantong (E-wallet: transportasi 42.000 + makanan 32.000)', sum(float(x['total']) for x in j['data']['charts']['expense_by_category']) == 74000, j['data']['charts']['expense_by_category'])
 
 print('== GROUP_BY (tab Minggu / Bulan / Tahun di Laporan)')
@@ -105,7 +106,7 @@ s, j, ot = ot_of('date_from=2026-12-01&date_to=2026-12-07&group_by=week')
 check('7 hari per minggu: 1 titik, 1-7 Des', len(ot['points']) == 1 and ot['points'][0]['period_end'] == '2026-12-07' and ot['points'][0]['income'] == '3100000.00' and ot['points'][0]['expense'] == '138000.00', ot)
 s, j, ot = ot_of('date_from=2026-11-15&date_to=2026-12-10&group_by=month')
 check('rentang tidak penuh: bulan pertama mulai 15 Nov, bulan terakhir berakhir 10 Des', [(p['period_start'], p['period_end']) for p in ot['points']] == [('2026-11-15', '2026-11-30'), ('2026-12-01', '2026-12-10')], [(p['period_start'], p['period_end']) for p in ot['points']])
-s, j, ot = ot_of('date_from=2026-11-01&date_to=2026-11-30&wallet_id=2&group_by=week')
+s, j, ot = ot_of('date_from=2026-11-01&date_to=2026-11-30&wallet_id=3&group_by=week')
 check('group_by ikut filter kantong (Bank: pengeluaran 350.000 di minggu ke-2, 275.000+85.000 di minggu ke-3/4)', sum(float(p['expense']) for p in ot['points']) == 710000 and ot['points'][1]['expense'] == '350000.00', [p['expense'] for p in ot['points']])
 s, j, ot = ot_of('date_from=2026-11-01&date_to=2026-11-30')
 check('tanpa group_by tetap otomatis (30 hari -> per hari)', ot['granularity'] == 'day' and len(ot['points']) == 30)
