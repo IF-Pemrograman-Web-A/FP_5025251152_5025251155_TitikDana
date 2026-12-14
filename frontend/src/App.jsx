@@ -2,6 +2,7 @@ import { useState } from "react";
 import Login from "./login.jsx";
 import WalletsPage from "./kantong.jsx";
 import Laporan from "./laporan.jsx";
+import ProfilePage from "./profile.jsx";
 
 const initialWallets = [
   { id: 1, type: "Uang tunai", name: "Tunai", balance: "Rp850.000" },
@@ -76,6 +77,7 @@ function App() {
   const [wallets, setWallets] = useState(initialWallets);
   const [transactions, setTransactions] = useState(initialTransactions);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
+  const [profile, setProfile] = useState(null);
 
   function handleAddTransaction(event) {
     event.preventDefault();
@@ -112,6 +114,71 @@ function App() {
     setShowTransactionModal(false);
   }
 
+  async function handleGoogleLogin(credential) {
+  const response = await fetch(
+    `${import.meta.env.VITE_API_BASE_URL}/api/auth/google`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify({ credential }),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Login Google gagal.");
+  }
+
+    const userData =
+    result.data?.user ??
+    result.data?.profile ??
+    result.user ??
+    result.data ??
+    {};
+
+  setProfile({
+    name:
+      userData.name ??
+      userData.display_name ??
+      userData.displayName ??
+      userData.full_name,
+    email: userData.email ?? userData.google_email,
+    picture:
+      userData.picture ??
+      userData.avatar_url ??
+      userData.photo,
+  });
+    setShowLoginPreview(false);
+}
+
+async function handleLogout() {
+  try {
+    const response = await fetch(
+      `${import.meta.env.VITE_API_BASE_URL}/api/logout`,
+      {
+        method: "POST",
+        credentials: "include",
+      },
+    );
+
+    const result = await response.json().catch(() => null);
+
+    if (!response.ok || result?.success === false) {
+      throw new Error(result?.message || "Logout gagal.");
+    }
+
+    setProfile(null);
+    setActiveMenu("Beranda");
+    setShowLoginPreview(true);
+  } catch (error) {
+    alert(error.message || "Tidak dapat logout.");
+  }
+}
+
   function handleAddWallet(newWallet) {
     setWallets((currentWallets) => [
       ...currentWallets,
@@ -120,7 +187,7 @@ function App() {
   }
 
   if (showLoginPreview) {
-    return <Login onGoogleLogin={() => setShowLoginPreview(false)} />;
+    return <Login onGoogleLogin={handleGoogleLogin} />;
   }
 
   return (
@@ -151,6 +218,8 @@ function App() {
   <WalletsPage wallets={wallets} onAddWallet={handleAddWallet} />
 ) : activeMenu === "Laporan" ? (
   <Laporan transactions={transactions} />
+) : activeMenu === "Profil" ? (
+  <ProfilePage user={profile} onLogout={handleLogout} />
 ) : (
   <>
   <button

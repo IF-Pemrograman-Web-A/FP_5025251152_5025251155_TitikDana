@@ -1,3 +1,5 @@
+import { GoogleLogin } from "@react-oauth/google";
+
 export default function Login({ onGoogleLogin }){
 
 return (
@@ -15,14 +17,29 @@ return (
             </p>
         </div>
 
-        <button
-            type="button"
-            onClick={onGoogleLogin}
-            className="mt-8 flex w-full items-center justify-center gap-3 rounded-xl bg-white px-5 py-3 font-semibold text-[#2C3639] transition hover:bg-[#F7F6F2]"
-        >
-            <span className="text-lg font-bold text-[#4285F4]">G</span>
-            Masuk dengan Google
-        </button>
+    <div className="mt-8 flex justify-center">
+        <GoogleLogin
+            onSuccess={(credentialResponse) => {
+            const credential = credentialResponse.credential;
+
+            if (!credential) {
+                alert("Google tidak memberikan credential.");
+                return;
+            }
+
+            onGoogleLogin(credential).catch((error) => {
+                alert(error.message || "Login Google gagal.");
+            });
+            }}
+            onError={() => {
+            alert("Proses login Google gagal.");
+            }}
+            text="signin_with"
+            theme="outline"
+            size="large"
+            shape="rectangular"
+        />
+    </div>
 
         <p className="mt-6 text-center text-xs leading-5 text-white/80">
             Kelola kantong dan catat transaksi keuanganmu dalam satu tempat.
