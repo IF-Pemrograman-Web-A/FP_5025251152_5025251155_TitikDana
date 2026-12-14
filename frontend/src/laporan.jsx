@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArcElement, Chart as ChartJS, Legend, Tooltip, } from "chart.js";
 import { Pie } from "react-chartjs-2";
+import { apiRequest } from "./api.js";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -36,6 +37,36 @@ ChartJS.register(ArcElement, Tooltip, Legend);
     }).format(amount);
     }
 
+function formatTransactionFromApi(item) {
+    const dateISO = item.transaction_date;
+    const category =
+        item.category_name ||
+        (item.type === "transfer" ? "Pindah dana" : "Lainnya");
+
+    const date = new Date(`${dateISO}T00:00:00`);
+    const dateLabel = new Intl.DateTimeFormat("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+    }).format(date);
+
+    return {
+        id: item.id,
+        type: item.type,
+        title:
+        item.note?.trim() ||
+        (item.type === "transfer" ? "Transfer antar kantong" : category),
+        detail:
+        item.type === "transfer"
+            ? `${item.wallet_name} → ${item.to_wallet_name || "Kantong tujuan"}`
+            : `${category} · ${item.wallet_name}`,
+        amount: Number(item.amount || 0),
+        category,
+        dateISO,
+        date: dateLabel,
+    };
+}
+
     function getTransactionCategory(transaction) {
     if (transaction.category) return transaction.category;
     if (transaction.type === "income") return "Pemasukan";
@@ -66,7 +97,50 @@ ChartJS.register(ArcElement, Tooltip, Legend);
     return { start, end };
     }
 
-    export default function Laporan({ transactions = [] }) {
+export default function Laporan() {
+    const [transactions, setTransactions] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
+
+    useEffect(() => {
+        let masihAktif = true;
+
+        async function ambilTransaksi() {
+        try {
+            let page = 1;
+            let total = Infinity;
+            let semuaTransaksi = [];
+
+            while (semuaTransaksi.length < total) {
+            const result = await apiRequest(
+                `/api/transactions?limit=200&page=${page}`
+            );
+            const items = Array.isArray(result.items) ? result.items : [];
+
+            semuaTransaksi = [...semuaTransaksi, ...items];
+            total = Number(result.total ?? semuaTransaksi.length);
+
+            if (items.length === 0) break;
+            page += 1;
+            }
+
+            if (masihAktif) {
+            setTransactions(semuaTransaksi.map(formatTransactionFromApi));
+            }
+        } catch (error) {
+            if (masihAktif) setLoadError(error.message);
+        } finally {
+            if (masihAktif) setLoading(false);
+        }
+        }
+
+        ambilTransaksi();
+
+        return () => {
+        masihAktif = false;
+        };
+}, []);
+
     const [period, setPeriod] = useState("week");
     const [selectedType, setSelectedType] = useState("all");
     const [selectedCategory, setSelectedCategory] =
@@ -262,7 +336,15 @@ ChartJS.register(ArcElement, Tooltip, Legend);
             </div>
 
             <div className="mt-4 divide-y divide-sand">
-            {filteredTransactions.length > 0 ? (
+            {loading ? (
+            <p className="py-8 text-center text-sm text-brand-soft">
+                Memuat transaksi...
+            </p>
+            ) : loadError ? (
+            <p className="py-8 text-center text-sm text-merah">
+                Gagal mengambil transaksi: {loadError}
+            </p>
+            ) : filteredTransactions.length > 0 ? (
                 filteredTransactions.map((transaction) => {
                 const isIncome = transaction.type === "income";
                 const isTransfer = transaction.type === "transfer";

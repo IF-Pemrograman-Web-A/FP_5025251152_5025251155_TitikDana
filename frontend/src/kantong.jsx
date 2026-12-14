@@ -1,5 +1,12 @@
 import { useState } from "react";
 
+const walletTypeValues = {
+    "Uang tunai": "cash",
+    "Rekening bank": "bank",
+    "Dompet digital": "e_wallet",
+    Tabungan: "other",
+};
+
 function formatRupiah(amount) {
     return new Intl.NumberFormat("id-ID", {
         style: "currency",
@@ -14,19 +21,23 @@ export default function WalletsPage({ wallets, onAddWallet }) {
     const [type, setType] = useState("Uang tunai");
     const [balance, setBalance] = useState("");
 
-    function handleSubmit(event) {
-        event.preventDefault();
+async function handleSubmit(event) {
+    event.preventDefault();
 
-    onAddWallet({
+    try {
+        await onAddWallet({
         name: name.trim(),
-        type,
-        balance: formatRupiah(Number(balance) || 0),
-    });
+        type: walletTypeValues[type],
+        initial_balance: Number(balance) || 0,
+        });
 
-    setName("");
-    setType("Uang tunai");
-    setBalance("");
-    setShowModal(false);
+        setName("");
+        setType("Uang tunai");
+        setBalance("");
+        setShowModal(false);
+    } catch (error) {
+        alert(error.message || "Gagal menyimpan kantong.");
+    }
 }
 
 return (

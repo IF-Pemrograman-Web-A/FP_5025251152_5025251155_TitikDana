@@ -1,15 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Login from "./login.jsx";
 import WalletsPage from "./kantong.jsx";
 import Laporan from "./laporan.jsx";
 import ProfilePage from "./profile.jsx";
-
-const initialWallets = [
-  { id: 1, type: "Uang tunai", name: "Tunai", balance: "Rp850.000" },
-  { id: 2, type: "Rekening bank", name: "Bank", balance: "Rp4.250.000" },
-  { id: 3, type: "Dompet digital", name: "E-Wallet", balance: "Rp725.000" },
-  { id: 4, type: "Tabungan", name: "Dana Liburan", balance: "Rp1.000.000" },
-];
+import { apiRequest } from "./api.js";
 
 const initialTransactions = [
   {
@@ -69,15 +63,174 @@ function formatRupiah(amount) {
   }).format(amount);
 }
 
+function formatTransactionForHome(item) {
+  const category =
+    item.category_name ||
+    (item.type === "transfer" ? "Pindah dana" : "Lainnya");
+
+  const dateISO = item.transaction_date;
+  const date = new Date(`${dateISO}T00:00:00`);
+  const dateLabel = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+  }).format(date);
+
+  return {
+    id: item.id,
+    title:
+      item.note?.trim() ||
+      (item.type === "transfer" ? "Transfer antar kantong" : category),
+    detail:
+      item.type === "transfer"
+        ? `${item.wallet_name} → ${item.to_wallet_name || "Kantong tujuan"}`
+        : `${category} · ${item.wallet_name}`,
+    amount: Number(item.amount || 0),
+    type: item.type,
+    date: dateLabel,
+    dateISO,
+  };
+}
+
+function currentMonthKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+const walletTypeLabels = {
+  cash: "Uang tunai",
+  bank: "Rekening bank",
+  e_wallet: "Dompet digital",
+  other: "Tabungan",
+};
+
+function formatWalletFromApi(wallet) {
+  return {
+    ...wallet,
+    apiType: wallet.type,
+    type: walletTypeLabels[wallet.type] ?? wallet.type,
+    balance: formatRupiah(
+      Number(wallet.current_balance ?? wallet.initial_balance ?? 0)
+    ),
+  };
+}
+
 const menuItems = ["Beranda", "Kantong", "Laporan", "Profil"];
 
 function App() {
   const [activeMenu, setActiveMenu] = useState("Beranda");
   const [showLoginPreview, setShowLoginPreview] = useState(true);
-  const [wallets, setWallets] = useState(initialWallets);
-  const [transactions, setTransactions] = useState(initialTransactions);
+  const [wallets, setWallets] = useState([]);
+  const [transactions, setTransactions] = useState([]);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
   const [profile, setProfile] = useState(null);
+  const [summary, setSummary] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [transactionType, setTransactionType] = useState("expense");
+  const [transactionError, setTransactionError] = useState("");
+
+useEffect(() => {
+  if (showLoginPreview) return;
+
+  let masihAktif = true;
+  let bulanTerakhir = currentMonthKey();
+
+  async function ambilRingkasan() {
+    try {
+      const data = await apiRequest("/api/summary");
+      if (masihAktif) setSummary(data);
+    } catch (error) {
+      console.error("Gagal mengambil ringkasan:", error.message);
+    }
+  }
+
+  async function ambilKantong() {
+    try {
+      const data = await apiRequest("/api/wallets");
+      if (masihAktif) {
+        setWallets(
+          Array.isArray(data) ? data.map(formatWalletFromApi) : []
+        );
+      }
+    } catch (error) {
+      console.error("Gagal mengambil kantong:", error.message);
+    }
+  }
+
+  function cekPergantianBulan() {
+    const bulanSekarang = currentMonthKey();
+
+    if (bulanSekarang !== bulanTerakhir) {
+      bulanTerakhir = bulanSekarang;
+      ambilRingkasan();
+    }
+  }
+
+  ambilRingkasan();
+  ambilKantong();
+
+  const timer = window.setInterval(cekPergantianBulan, 60_000);
+  window.addEventListener("focus", cekPergantianBulan);
+
+  return () => {
+    masihAktif = false;
+    window.clearInterval(timer);
+    window.removeEventListener("focus", cekPergantianBulan);
+  };
+}, [showLoginPreview]);
+
+useEffect(() => {
+  if (showLoginPreview || !showTransactionModal) return;
+
+  let masihAktif = true;
+
+  async function ambilKategori() {
+    try {
+      const data = await apiRequest(
+        `/api/categories?type=${transactionType}`
+      );
+
+      if (masihAktif) {
+        setCategories(Array.isArray(data) ? data : []);
+        setTransactionError("");
+      }
+    } catch (error) {
+      if (masihAktif) setTransactionError(error.message);
+    }
+  }
+
+  ambilKategori();
+
+  return () => {
+    masihAktif = false;
+  };
+}, [showLoginPreview, showTransactionModal, transactionType]);
+
+useEffect(() => {
+  if (showLoginPreview) return;
+
+  let masihAktif = true;
+
+  async function ambilTransaksiTerbaru() {
+    try {
+      const result = await apiRequest(
+        "/api/transactions?limit=5&page=1"
+      );
+
+      if (masihAktif) {
+        const items = Array.isArray(result.items) ? result.items : [];
+        setTransactions(items.map(formatTransactionForHome));
+      }
+    } catch (error) {
+      console.error("Gagal mengambil transaksi terbaru:", error.message);
+    }
+  }
+
+  ambilTransaksiTerbaru();
+
+  return () => {
+    masihAktif = false;
+  };
+}, [showLoginPreview]);
 
   function handleAddTransaction(event) {
     event.preventDefault();
@@ -179,12 +332,21 @@ async function handleLogout() {
   }
 }
 
-  function handleAddWallet(newWallet) {
-    setWallets((currentWallets) => [
-      ...currentWallets,
-      { id: Date.now(), ...newWallet },
-    ]);
-  }
+async function handleAddWallet(newWallet) {
+  const savedWallet = await apiRequest("/api/wallets", {
+    method: "POST",
+    body: JSON.stringify({
+      name: newWallet.name,
+      type: newWallet.type,
+      initial_balance: newWallet.initial_balance,
+    }),
+  });
+
+  setWallets((currentWallets) => [
+    ...currentWallets,
+    formatWalletFromApi(savedWallet),
+  ]);
+}
 
   if (showLoginPreview) {
     return <Login onGoogleLogin={handleGoogleLogin} />;
@@ -217,7 +379,7 @@ async function handleLogout() {
 {activeMenu === "Kantong" ? (
   <WalletsPage wallets={wallets} onAddWallet={handleAddWallet} />
 ) : activeMenu === "Laporan" ? (
-  <Laporan transactions={transactions} />
+  <Laporan />
 ) : activeMenu === "Profil" ? (
   <ProfilePage user={profile} onLogout={handleLogout} />
 ) : (
@@ -237,7 +399,7 @@ async function handleLogout() {
       <p className="text-sm text-white/75">Total saldo saat ini</p>
 
       <h2 className="mt-2 text-3xl font-bold sm:text-4xl">
-        Rp5.825.000
+        {formatRupiah(Number(summary?.total_balance ?? 0))}
       </h2>
 
       <div className="my-6 border-t border-white/20" />
@@ -245,12 +407,12 @@ async function handleLogout() {
       <div className="grid grid-cols-2 gap-4">
         <div>
           <p className="text-sm text-white/75">Pemasukan bulan ini</p>
-          <p className="mt-2 font-semibold text-hijau">+Rp4.500.000</p>
+          <p className="mt-2 font-semibold text-hijau">{formatRupiah(Number(summary?.total_income ?? 0))}</p>
         </div>
 
         <div className="text-right">
           <p className="text-sm text-white/75">Pengeluaran bulan ini</p>
-          <p className="mt-2 font-semibold text-merah">-Rp782.000</p>
+          <p className="mt-2 font-semibold text-merah">−{formatRupiah(Number(summary?.total_expense ?? 0))}</p>
         </div>
       </div>
     </section>
@@ -289,13 +451,22 @@ async function handleLogout() {
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-xl font-bold">Transaksi Terbaru</h2>
 
-        <button className="text-sm font-semibold text-[#A27B5C] hover:underline">
+        <button
+          type="button"
+          onClick={() => setActiveMenu("Laporan")}
+          className="text-sm font-semibold text-[#A27B5C] hover:underline"
+        >
           Lihat semua
         </button>
       </div>
 
       <div className="divide-y divide-sand">
-        {transactions.map((transaction) => {
+        {transactions.length === 0 ? (
+          <p className="py-8 text-center text-sm text-brand-soft">
+            Belum ada transaksi terbaru.
+          </p>
+        ) : (
+          transactions.map((transaction) => {
           const isIncome = transaction.type === "income";
           const isTransfer = transaction.type === "transfer";
           const markerColor = isIncome
@@ -334,7 +505,8 @@ async function handleLogout() {
               </p>
             </article>
           );
-        })}
+          })
+        )}
       </div>
     </section>
   </div>
@@ -371,10 +543,12 @@ async function handleLogout() {
         <label className="block text-sm font-medium text-brand">
           Jenis transaksi
           <select
-            name="type"
-            required
-            className="mt-1 w-full rounded-xl border border-sand bg-white px-3 py-2"
-          >
+              name="type"
+              value={transactionType}
+              onChange={(event) => setTransactionType(event.target.value)}
+              required
+              className="mt-1 w-full rounded-xl border border-sand bg-white px-3 py-2"
+            >
             <option value="expense">Pengeluaran</option>
             <option value="income">Pemasukan</option>
           </select>
@@ -393,13 +567,18 @@ async function handleLogout() {
 
         <label className="block text-sm font-medium text-brand">
           Kategori
-          <input
-            name="category"
-            type="text"
+          <select
+            name="category_id"
             required
-            placeholder="Contoh: Makanan & Minuman"
-            className="mt-1 w-full rounded-xl border border-sand px-3 py-2"
-          />
+            className="mt-1 w-full rounded-xl border border-sand bg-white px-3 py-2"
+          >
+            <option value="">Pilih kategori</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
         </label>
 
         <label className="block text-sm font-medium text-brand">
