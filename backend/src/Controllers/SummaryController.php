@@ -49,7 +49,7 @@ final class SummaryController
         }
 
         if ($walletId !== null) {
-            $own = $pdo->prepare('SELECT 1 FROM wallets WHERE id = :id AND user_id = :uid');
+            $own = $pdo->prepare('SELECT 1 FROM wallets WHERE id = :id AND user_id = :uid AND archived_at IS NULL');
             $own->execute(['id' => $walletId, 'uid' => $userId]);
             if ($own->fetchColumn() === false) {
                 ApiResponse::notFound('Kantong tidak ditemukan');
@@ -62,7 +62,7 @@ final class SummaryController
             $to = $today->modify('last day of this month')->format('Y-m-d');
         }
 
-        //filter untuk data transaksi: hanya pemasukan dan pengeluaran (transfer dikecualikan)
+        // Filter untuk data transaksi: hanya pemasukan dan pengeluaran (transfer dikecualikan)
         $where = "t.user_id = :uid AND t.type IN ('income', 'expense')";
         $bind = ['uid' => $userId];
         if ($walletId !== null) {
@@ -107,7 +107,7 @@ final class SummaryController
 
     private function totalBalance(PDO $pdo, int $userId, ?int $walletId): string
     {
-        $sql = 'SELECT COALESCE(SUM(current_balance), 0) FROM v_wallet_balances WHERE user_id = :uid';
+        $sql = 'SELECT COALESCE(SUM(current_balance), 0) FROM v_wallet_balances WHERE user_id = :uid AND archived_at IS NULL';
         $bind = ['uid' => $userId];
         if ($walletId !== null) {
             $sql .= ' AND wallet_id = :wid';
@@ -119,7 +119,7 @@ final class SummaryController
         return $this->money($stmt->fetchColumn());
     }
 
-    //total per kategori untuk satu jenis, diurutkan dari yang terbesar
+    /** Total per kategori untuk satu jenis, diurutkan dari yang terbesar. */
     private function byCategory(PDO $pdo, string $where, array $bind, string $type): array
     {
         $rows = $this->rows(

@@ -44,7 +44,6 @@ final class TransactionService
             if ($walletId === null) {
                 $errors['wallet_id'] = 'wallet_id tidak valid';
             } else {
-                // Transfer muncul di kantong asal maupun kantong tujuan
                 $where[] = '(t.wallet_id = :wid1 OR t.to_wallet_id = :wid2)';
                 $bind['wid1'] = $walletId;
                 $bind['wid2'] = $walletId;
@@ -134,6 +133,9 @@ final class TransactionService
         try {
             $this->pdo->beginTransaction();
 
+            if ($data['type'] === 'income') {
+                $data['wallet_id'] = $this->lockMainWallet($userId);
+            }
             $this->lockAndCheckOwnership($userId, $data, $errors);
             $this->checkCategory($userId, $data, $errors);
             if ($errors !== []) {
@@ -198,11 +200,17 @@ final class TransactionService
                 throw ApiException::validation($errors);
             }
 
+            if ($data['type'] === 'income') {
+                $data['wallet_id'] = (int) $existing['wallet_id'];
+            }
+
             $affected = array_merge(
                 $this->walletIds($data),
                 $this->walletIds(['wallet_id' => $existing['wallet_id'], 'to_wallet_id' => $existing['to_wallet_id']])
             );
-            $this->lockAndCheckOwnership($userId, $data, $errors, $affected);
+            $owned = $this->lockWallets($userId, $affected);
+            $this->assertNoArchived($owned, $existing, 'diubah');
+            $this->checkWallets($owned, $data, $errors);
             $this->checkCategory($userId, $data, $errors);
             if ($errors !== []) {
                 throw ApiException::validation($errors);
@@ -254,7 +262,7 @@ final class TransactionService
 
             $existing = $this->lockTransaction($userId, $id);
             $ids = $this->walletIds($existing);
-            $this->lockWallets($userId, $ids);
+            $this->assertNoArchived($this->lockWallets($userId, $ids), $existing, 'dihapus');
 
             $this->pdo->prepare('DELETE FROM transactions WHERE id = :id AND user_id = :uid')
                 ->execute(['id' => $id, 'uid' => $userId]);
@@ -285,9 +293,13 @@ final class TransactionService
             $type = null;
         }
 
-        $walletId = $this->parseId($in['wallet_id'] ?? null);
-        if ($walletId === null) {
-            $errors['wallet_id'] = $type === 'transfer' ? 'Kantong asal wajib dipilih' : 'Kantong wajib dipilih';
+        // Pemasukan selalu ke Kantong Utama, jadi wallet_id dari input tidak dipakai
+        $walletId = null;
+        if ($type !== 'income') {
+            $walletId = $this->parseId($in['wallet_id'] ?? null);
+            if ($walletId === null) {
+                $errors['wallet_id'] = $type === 'transfer' ? 'Kantong asal wajib dipilih' : 'Kantong wajib dipilih';
+            }
         }
 
         $toWalletId = null;
@@ -357,20 +369,45 @@ final class TransactionService
     }
 
     /**
-     * Mengunci kantong yang terlibat lalu memastikan kantong baru milik pengguna.
+     * Mengunci kantong yang terlibat lalu memastikan kantongnya milik pengguna dan masih aktif.
      *
      * @param array<string, string> $errors
-     * @param int[]|null            $lockIds kantong yang dikunci (default: kantong pada $data)
      */
-    private function lockAndCheckOwnership(int $userId, array $data, array &$errors, ?array $lockIds = null): void
+    private function lockAndCheckOwnership(int $userId, array $data, array &$errors): void
     {
-        $owned = $this->lockWallets($userId, $lockIds ?? $this->walletIds($data));
+        $this->checkWallets($this->lockWallets($userId, $this->walletIds($data)), $data, $errors);
+    }
 
-        if (!isset($owned[$data['wallet_id']])) {
+    /**
+     * @param array<int, array{name: string, archived: bool}> $owned
+     * @param array<string, string>                          $errors
+     */
+    private function checkWallets(array $owned, array $data, array &$errors): void
+    {
+        $usable = static fn (?int $id): bool => $id !== null && isset($owned[$id]) && !$owned[$id]['archived'];
+
+        if (!$usable($data['wallet_id'])) {
             $errors['wallet_id'] = 'Kantong tidak ditemukan';
         }
-        if ($data['to_wallet_id'] !== null && !isset($owned[$data['to_wallet_id']])) {
+        if ($data['to_wallet_id'] !== null && !$usable($data['to_wallet_id'])) {
             $errors['to_wallet_id'] = 'Kantong tujuan tidak ditemukan';
+        }
+    }
+
+    /**
+     * Transaksi yang melibatkan kantong yang sudah dihapus bersifat hanya-baca.
+     *
+     * @param array<int, array{name: string, archived: bool}> $owned
+     */
+    private function assertNoArchived(array $owned, array $existing, string $action): void
+    {
+        foreach ($this->walletIds($existing) as $id) {
+            if (!isset($owned[$id]) || $owned[$id]['archived']) {
+                throw new ApiException(
+                    "Transaksi ini melibatkan kantong yang sudah dihapus sehingga tidak dapat $action",
+                    409
+                );
+            }
         }
     }
 
@@ -429,7 +466,6 @@ final class TransactionService
 
     //bantuan
 
-    /** Kunci baris transaksi milik pengguna, atau 404. */
     private function lockTransaction(int $userId, int $id): array
     {
         $stmt = $this->pdo->prepare('SELECT * FROM transactions WHERE id = :id AND user_id = :uid FOR UPDATE');
@@ -443,11 +479,25 @@ final class TransactionService
         return $row;
     }
 
+    private function lockMainWallet(int $userId): int
+    {
+        $stmt = $this->pdo->prepare('SELECT id FROM wallets WHERE user_id = :uid AND is_main = 1 FOR UPDATE');
+        $stmt->execute(['uid' => $userId]);
+        $id = $stmt->fetchColumn();
+
+        if ($id === false) {
+            throw new ApiException('Kantong Utama tidak ditemukan', 500);
+        }
+
+        return (int) $id;
+    }
+
     /**
      * Mengunci kantong milik pengguna dengan urutan id tetap (mencegah deadlock).
+     * Kantong yang sudah dihapus ikut dikembalikan (archived = true) agar pemanggil bisa menolaknya.
      *
      * @param  int[] $ids
-     * @return array<int, string> id => nama, hanya untuk kantong yang dimiliki pengguna
+     * @return array<int, array{name: string, archived: bool}>
      */
     private function lockWallets(int $userId, array $ids): array
     {
@@ -459,13 +509,13 @@ final class TransactionService
 
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $stmt = $this->pdo->prepare(
-            "SELECT id, name FROM wallets WHERE user_id = ? AND id IN ($placeholders) ORDER BY id FOR UPDATE"
+            "SELECT id, name, archived_at FROM wallets WHERE user_id = ? AND id IN ($placeholders) ORDER BY id FOR UPDATE"
         );
         $stmt->execute([$userId, ...$ids]);
 
         $owned = [];
         foreach ($stmt->fetchAll() as $row) {
-            $owned[(int) $row['id']] = $row['name'];
+            $owned[(int) $row['id']] = ['name' => $row['name'], 'archived' => $row['archived_at'] !== null];
         }
 
         return $owned;

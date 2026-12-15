@@ -8,10 +8,11 @@ lokal, lalu memeriksa respons dan efeknya pada saldo dan file.
 | File | Fungsi |
 |---|---|
 | `fake_google.py` | Server Google tiruan (meniru endpoint `tokeninfo`) agar login bisa diuji tanpa akun Google |
-| `test_summary.py` | 53 pemeriksaan untuk `/api/summary`. Jalankan **pertama** setelah `reset.sql`, karena angkanya dihitung dari data seed murni |
-| `test_transactions.py` | 74 pemeriksaan otomatis untuk transaksi (lihat daftar di bawah) |
+| `test_summary.py` | 54 pemeriksaan untuk `/api/summary` |
+| `test_wallets.py` | 54 pemeriksaan untuk `/api/wallets` dan model Kantong Utama |
+| `test_transactions.py` | 93 pemeriksaan untuk `/api/transactions` |
 
-Hanya butuh Python 3 (tanpa library tambahan).
+Total **201 pemeriksaan otomatis**. Hanya butuh Python 3 (tanpa library tambahan).
 
 ## Cara menjalankan
 
@@ -24,21 +25,29 @@ Hanya butuh Python 3 (tanpa library tambahan).
 3. Jalankan Google tiruan: `python3 tests/backend/fake_google.py`
 4. Jalankan backend dengan beberapa worker (diperlukan untuk uji paralel):
    `cd backend && PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:8099 -t public public/index.php`
-5. Jalankan pengujian (urutan ini penting): `python3 tests/backend/test_summary.py` lalu `python3 tests/backend/test_transactions.py`
+5. Jalankan pengujian **sesuai urutan ini**:
+   ```
+   python3 tests/backend/test_summary.py
+   python3 tests/backend/test_wallets.py
+   python3 tests/backend/test_transactions.py
+   ```
 
+Urutan penting karena `test_summary.py` menghitung angka dari data seed murni, sedangkan dua tes
+lainnya menambah data. Jalankan `reset.sql` ulang sebelum mengulang seluruh rangkaian.
 Variabel opsional: `API_BASE` (default `http://127.0.0.1:8099`) dan `RECEIPT_DIR`
-(default `backend/storage/receipts`). Skrip membuat data uji sendiri, jadi jalankan
-`reset.sql` ulang sebelum setiap pengujian. Jangan jalankan terhadap database production.
+(default `backend/storage/receipts`). Jangan jalankan terhadap database production.
 
 ## Yang diuji
 
-- **Pembuatan:** pemasukan, pengeluaran dengan foto struk, saldo bertambah/berkurang, file tersimpan dengan nama acak.
-- **Foto struk:** tersaji ke pemilik, 404 untuk orang lain, 401 tanpa login, file dibersihkan saat transaksi gagal.
-- **Transfer:** saldo asal dan tujuan berubah, total saldo tetap, ditolak jika kantong sama, saldo kurang, atau membawa struk.
+- **Kantong Utama:** pengguna baru otomatis memilikinya (saldo 0), tidak dapat dihapus, boleh diganti nama.
+- **Membuat kantong:** saldo awal diambil dari Kantong Utama lewat transfer otomatis, total saldo dan pemasukan/pengeluaran tidak berubah, ditolak (dengan rollback penuh) jika saldo utama kurang, nama kembar, dan validasi input.
+- **Menghapus kantong:** sisa saldo pindah ke Kantong Utama, transfer penutupan tercatat, kantong hilang dari daftar tetapi riwayatnya tetap, nama dapat dipakai lagi, ringkasan hanya menghitung kantong aktif.
+- **Kantong terhapus:** tidak dapat dipakai transaksi baru; transaksi yang melibatkannya tidak dapat diubah atau dihapus.
+- **Pemasukan:** selalu masuk ke Kantong Utama walau `wallet_id` lain dikirim, dan tidak dapat dipindahkan.
+- **Pengeluaran dan transfer:** saldo berubah sesuai, ditolak jika saldo kurang, transfer ke kantong yang sama atau dengan struk ditolak.
+- **Foto struk:** tersaji ke pemilik, 404 untuk orang lain, 401 tanpa login, file dibersihkan saat transaksi gagal atau dihapus, file palsu, skrip PHP yang menyamar, dan file terlalu besar ditolak.
 - **Validasi:** kategori salah jenis atau milik orang lain, kantong milik orang lain, nominal tidak valid, tanggal tidak ada, catatan terlalu panjang.
-- **Keamanan unggahan:** file teks atau skrip PHP yang menyamar sebagai gambar, dan file di atas batas ukuran, ditolak.
 - **Daftar:** urutan terbaru dulu, `limit`/`page`, filter jenis, kantong (termasuk transfer masuk), rentang tanggal, filter tidak valid, isolasi antar-pengguna.
-- **Ubah:** nominal, pindah kantong, ganti dan hapus struk, jenis tidak dapat diubah, ditolak jika saldo jadi negatif.
-- **Hapus:** ditolak (409) jika membuat saldo negatif, file struk ikut terhapus, tidak bisa menghapus data orang lain.
-- **Konkurensi:** 4 request paralel yang masing-masing menghabiskan 60% saldo; tepat satu yang berhasil dan saldo tidak pernah negatif.
-- **Ringkasan** (`test_summary.py`): total saldo, pemasukan, dan pengeluaran sama dengan hitungan manual dari seed; transfer tidak dihitung; periode default bulan berjalan; filter kantong; grafik per hari, minggu, dan bulan (`group_by`) dengan titik kosong terisi nol dan periode yang dipotong sesuai rentang; grafik per kategori; isolasi antar-pengguna; filter tidak valid.
+- **Ubah dan hapus:** ditolak jika saldo kantong mana pun menjadi negatif, jenis transaksi tidak dapat diubah, ganti dan hapus struk.
+- **Ringkasan:** total saldo, pemasukan, dan pengeluaran sama dengan hitungan manual dari seed; transfer tidak dihitung; periode default bulan berjalan; filter kantong; grafik per hari, minggu, dan bulan (`group_by`) dengan titik kosong terisi nol dan periode dipotong sesuai rentang; grafik per kategori.
+- **Konkurensi:** 4 pembuatan kantong paralel yang masing-masing menghabiskan lebih dari separuh saldo Kantong Utama, dan 4 pengeluaran paralel dari satu kantong; tepat satu yang berhasil dan saldo tidak pernah negatif.
