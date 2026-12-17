@@ -78,6 +78,19 @@ function App() {
   const [transactionType, setTransactionType] = useState("expense");
   const [transferSourceWalletId, setTransferSourceWalletId] = useState("");
   const [transactionError, setTransactionError] = useState("");
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+
+useEffect(() => {
+  const updateOnlineStatus = () => setIsOnline(navigator.onLine);
+
+  window.addEventListener("online", updateOnlineStatus);
+  window.addEventListener("offline", updateOnlineStatus);
+
+  return () => {
+    window.removeEventListener("online", updateOnlineStatus);
+    window.removeEventListener("offline", updateOnlineStatus);
+  };
+}, []);
 
 useEffect(() => {
   if (showLoginPreview) return;
@@ -380,7 +393,7 @@ async function handleDeleteWallet(walletId) {
   }
 
   if (showLoginPreview) {
-    return <Login onGoogleLogin={handleGoogleLogin} />;
+    return <Login onGoogleLogin={handleGoogleLogin} isOnline={isOnline} />;
   }
 
   return (
@@ -413,6 +426,15 @@ async function handleDeleteWallet(walletId) {
           </nav>
         </div>
       </header>
+
+{!isOnline && (
+  <div
+    role="status"
+    className="bg-[#2C3639] px-4 py-2 text-center text-sm font-medium text-white"
+  >
+    Kamu sedang offline. Data transaksi membutuhkan koneksi internet.
+  </div>
+)}
 
 {activeMenu === "Kantong" ? (
   <WalletsPage

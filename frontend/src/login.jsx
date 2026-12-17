@@ -1,12 +1,12 @@
 import { GoogleLogin } from "@react-oauth/google";
 
-export default function Login({ onGoogleLogin }){
+export default function Login({ onGoogleLogin, isOnline }) {
 
 return (
-    <main className="min-h-screen bg-[#F7F6F2] px-5 py-8">
-        <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center justify-center">
-        <section className="w-full max-w-md rounded-b-[3rem] bg-[#A27B5C] p-8 text-white shadow-lg sm:p-10">
-        <div className="flex items-center gap-3">
+    <main className="min-h-screen w-full overflow-x-hidden bg-[#F7F6F2] px-5 py-8">
+        <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full min-w-0 max-w-6xl items-center justify-center">
+        <section className="box-border w-full min-w-0 max-w-md rounded-b-[3rem] bg-[#A27B5C] p-6 text-white shadow-lg sm:p-10">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
             <img
                 src="/Logo-TitikDana.png"
                 alt="Logo TitikDana"
@@ -18,6 +18,14 @@ return (
         <div className="mt-12">
             <p className="text-sm font-medium text-white/80"> Selamat datang </p>
             <h1 className="mt-2 text-3xl font-bold"> Masuk ke TitikDana </h1>
+            {!isOnline && (
+                <div
+                    role="status"
+                    className="mt-5 rounded-xl border border-white/30 bg-white/15 px-4 py-3 text-sm leading-5 text-white"
+                >
+                    Anda sedang offline. Sambungkan internet untuk masuk dengan Google.
+                </div>
+            )}
             <p className="mt-3 leading-6 text-white/90">
                 Gunakan akun Google untuk melanjutkan dan mengelola catatan
                 keuanganmu.
@@ -46,7 +54,7 @@ return (
             size="large"
             shape="pill"
             logo_alignment="left"
-            width="300"
+            width={window.innerWidth < 480 ? "240" : "300"}
         />
     </div>
 
