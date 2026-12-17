@@ -6,7 +6,14 @@ return (
     <main className="min-h-screen bg-[#F7F6F2] px-5 py-8">
         <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center justify-center">
         <section className="w-full max-w-md rounded-b-[3rem] bg-[#A27B5C] p-8 text-white shadow-lg sm:p-10">
-            <p className="text-xl font-bold">TitikDana</p>
+        <div className="flex items-center gap-3">
+            <img
+                src="/Logo-TitikDana.png"
+                alt="Logo TitikDana"
+                className="h-20 w-20 rounded-lg bg-[#A27B5C] object-contain p-1"
+            />
+            <p className="text-3xl font-bold">TitikDana</p>
+        </div>
 
         <div className="mt-12">
             <p className="text-sm font-medium text-white/80"> Selamat datang </p>
@@ -34,10 +41,12 @@ return (
             onError={() => {
             alert("Proses login Google gagal.");
             }}
-            text="signin_with"
+            text="continue_with"
             theme="outline"
             size="large"
-            shape="rectangular"
+            shape="pill"
+            logo_alignment="left"
+            width="300"
         />
     </div>
 
