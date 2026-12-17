@@ -5,56 +5,6 @@ import Laporan from "./laporan.jsx";
 import ProfilePage from "./profile.jsx";
 import { apiRequest } from "./api.js";
 
-const initialTransactions = [
-  {
-    id: 1,
-    title: "Makan siang",
-    detail: "Makanan & Minuman · Tunai",
-    amount: 32000,
-    type: "expense",
-    category: "Makanan & Minuman",
-    date: "Hari ini, 12.30",
-    dateISO: "2026-12-13",
-  },
-  {
-    id: 2,
-    title: "Uang jajan",
-    detail: "Uang Jajan · Bank",
-    amount: 1500000,
-    type: "income",
-    date: "Hari ini, 09.15",
-    dateISO: "2026-12-13",
-  },
-  {
-    id: 3,
-    title: "Isi saldo e-wallet",
-    detail: "Bank → E-Wallet",
-    amount: 200000,
-    type: "transfer",
-    date: "Kemarin, 17.40",
-    dateISO: "2026-12-12",
-  },
-  {
-    id: 4,
-    title: "Buku kuliah",
-    detail: "Pendidikan · Bank",
-    amount: 125000,
-    type: "expense",
-    category: "Pendidikan",
-    date: "Kemarin, 14.05",
-    dateISO: "2026-12-12",
-  },
-  {
-    id: 5,
-    title: "Uang jajan",
-    detail: "Uang Jajan · Tunai",
-    amount: 300000,
-    type: "income",
-    date: "7 Desember, 10.00",
-    dateISO: "2026-12-07",
-  },
-];
-
 function formatRupiah(amount) {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
@@ -126,6 +76,7 @@ function App() {
   const [summary, setSummary] = useState(null);
   const [categories, setCategories] = useState([]);
   const [transactionType, setTransactionType] = useState("expense");
+  const [transferSourceWalletId, setTransferSourceWalletId] = useState("");
   const [transactionError, setTransactionError] = useState("");
 
 useEffect(() => {
@@ -232,40 +183,80 @@ useEffect(() => {
   };
 }, [showLoginPreview]);
 
-  function handleAddTransaction(event) {
-    event.preventDefault();
+async function handleAddTransaction(event) {
+  event.preventDefault();
 
-    const formData = new FormData(event.currentTarget);
-    const type = formData.get("type");
-    const title = formData.get("title").trim();
-    const category = formData.get("category").trim();
-    const amount = Number(formData.get("amount"));
-    const dateISO = formData.get("dateISO");
+  const formData = new FormData(event.currentTarget);
 
-    const date = new Date(`${dateISO}T00:00:00`);
-    const dateLabel = new Intl.DateTimeFormat("id-ID", {
-      day: "numeric",
-      month: "long",
-    }).format(date);
+  const payload = {
+    type: transactionType,
+    amount: Number(formData.get("amount")),
+    transaction_date: formData.get("dateISO"),
+    note: String(formData.get("note") ?? "").trim(),
+  };
 
-    const newTransaction = {
-      id: Date.now(),
-      title,
-      detail: category,
-      amount,
-      type,
-      category,
-      date: dateLabel,
-      dateISO,
-    };
+  if (transactionType === "income") {
+    payload.category_id = Number(formData.get("category_id"));
+  }
 
-    setTransactions((currentTransactions) => [
-      newTransaction,
-      ...currentTransactions,
-    ]);
+  if (transactionType === "expense") {
+    payload.wallet_id = Number(formData.get("wallet_id"));
+    payload.category_id = Number(formData.get("category_id"));
+  }
+
+  if (transactionType === "transfer") {
+    payload.wallet_id = Number(transferSourceWalletId);
+    payload.to_wallet_id = Number(formData.get("to_wallet_id"));
+  }
+
+  const requestBody = new FormData();
+
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) {
+      requestBody.append(key, String(value));
+    }
+  });
+
+  const receiptFile = formData.get("receipt");
+  if (receiptFile instanceof File && receiptFile.size > 0) {
+    requestBody.append("receipt", receiptFile);
+  }
+
+  try {
+    await apiRequest("/api/transactions", {
+      method: "POST",
+      body: requestBody,
+    });
 
     setShowTransactionModal(false);
+    setTransferSourceWalletId("");
+    setTransactionType("expense");
+    setTransactionError("");
+
+    try {
+      const [summaryData, walletData, transactionResult] = await Promise.all([
+        apiRequest("/api/summary"),
+        apiRequest("/api/wallets"),
+        apiRequest("/api/transactions?limit=5&page=1"),
+      ]);
+
+      setSummary(summaryData);
+      setWallets(
+        Array.isArray(walletData) ? walletData.map(formatWalletFromApi) : [],
+      );
+
+      const items = Array.isArray(transactionResult.items)
+        ? transactionResult.items
+        : [];
+
+      setTransactions(items.map(formatTransactionForHome));
+    } catch (refreshError) {
+      console.error("Transaksi tersimpan, tetapi tampilan gagal diperbarui:", refreshError);
+    }
+  } catch (error) {
+    setTransactionError(error.message || "Gagal menyimpan transaksi.");
   }
+}
 
   async function handleGoogleLogin(credential) {
   const response = await fetch(
@@ -348,17 +339,64 @@ async function handleAddWallet(newWallet) {
   ]);
 }
 
+async function handleUpdateWallet(walletId, changes) {
+  const updatedWallet = await apiRequest(`/api/wallets/${walletId}`, {
+    method: "PUT",
+    body: JSON.stringify({
+      name: changes.name,
+      type: changes.type,
+    }),
+  });
+
+  setWallets((currentWallets) =>
+    currentWallets.map((wallet) =>
+      String(wallet.id) === String(walletId)
+        ? formatWalletFromApi(updatedWallet)
+        : wallet,
+    ),
+  );
+}
+
+async function handleDeleteWallet(walletId) {
+  const result = await apiRequest(`/api/wallets/${walletId}`, {
+    method: "DELETE",
+  });
+
+  const refreshedWallets = await apiRequest("/api/wallets");
+  setWallets(
+    Array.isArray(refreshedWallets)
+      ? refreshedWallets.map(formatWalletFromApi)
+      : [],
+  );
+
+  return result;
+}
+
+  function handleStartTransfer(walletId) {
+    setTransferSourceWalletId(String(walletId));
+    setTransactionType("transfer");
+    setTransactionError("");
+    setShowTransactionModal(true);
+  }
+
   if (showLoginPreview) {
     return <Login onGoogleLogin={handleGoogleLogin} />;
   }
 
   return (
-    <main className="min-h-screen bg-page text-brand">
-      <header className="sticky top-0 z-20 border-b border-[#DCD7C9] bg-page/95 backdrop-blur">
+    <main className="min-h-screen bg-page text-brand pb-24 sm:pb-0">
+      <header className="sticky top-0 z-20 border-b border-[#DCD7C9] bg-page/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-4">
-          <span className="shrink-0 text-2xl font-bold">TitikDana</span>
+          <div className="flex items-center gap-3">
+            <img
+              src="/Logo-TitikDana.png"
+              alt="Logo TitikDana"
+              className="h-10 w-10 object-contain"
+            />
+            <span className="text-2xl font-bold text-brand">TitikDana</span>
+          </div>
 
-          <nav className="flex gap-6 overflow-x-auto">
+          <nav className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t border-[#DCD7C9] bg-page/95 px-2 pt-2 pb-2 backdrop-blur sm:static sm:w-auto sm:justify-end sm:gap-6 sm:border-0 sm:bg-transparent sm:p-0">
             {menuItems.map((item) => (
               <button
                 key={item}
@@ -377,7 +415,13 @@ async function handleAddWallet(newWallet) {
       </header>
 
 {activeMenu === "Kantong" ? (
-  <WalletsPage wallets={wallets} onAddWallet={handleAddWallet} />
+  <WalletsPage
+  wallets={wallets}
+  onAddWallet={handleAddWallet}
+  onTransferWallet={handleStartTransfer}
+  onUpdateWallet={handleUpdateWallet}
+  onDeleteWallet={handleDeleteWallet}
+  />
 ) : activeMenu === "Laporan" ? (
   <Laporan />
 ) : activeMenu === "Profil" ? (
@@ -386,9 +430,14 @@ async function handleAddWallet(newWallet) {
   <>
   <button
     type="button"
-    onClick={() => setShowTransactionModal(true)}
+    onClick={() => {
+      setTransactionType("expense");
+      setTransferSourceWalletId("");
+      setTransactionError("");
+      setShowTransactionModal(true);
+    }}
     aria-label="Tambah pemasukan atau pengeluaran"
-    className="fixed bottom-10 right-10 z-40 flex h-20 w-20 items-center justify-center rounded-full bg-[#F6B93B] text-5xl font-medium leading-none text-brand shadow-lg transition hover:bg-[#E7A932]"
+    className="fixed bottom-24 right-5 sm:bottom-10 sm:right-10 z-40 flex h-20 w-20 items-center justify-center rounded-full bg-[#F6B93B] text-5xl font-medium leading-none text-brand shadow-lg transition hover:bg-[#E7A932]"
   >
     +
   </button>
@@ -540,6 +589,7 @@ async function handleAddWallet(newWallet) {
       </div>
 
       <form onSubmit={handleAddTransaction} className="space-y-4">
+        {transactionType !== "transfer" && (
         <label className="block text-sm font-medium text-brand">
           Jenis transaksi
           <select
@@ -553,18 +603,79 @@ async function handleAddWallet(newWallet) {
             <option value="income">Pemasukan</option>
           </select>
         </label>
+        )}
 
+{transactionType === "expense" && (
+  <label className="block text-sm font-medium text-brand">
+    Kantong sumber
+    <select name="wallet_id" required defaultValue="">
+      <option value="">Pilih kantong sumber</option>
+      {wallets.map((wallet) => (
+        <option key={wallet.id} value={wallet.id}>
+          {wallet.name}
+        </option>
+      ))}
+    </select>
+  </label>
+)}
+
+{transactionType === "transfer" && (
+  <>
+    <input
+    type="hidden"
+    name="dateISO"
+    value={new Date(
+      Date.now() - new Date().getTimezoneOffset() * 60000,
+    )
+      .toISOString()
+      .slice(0, 10)}
+    />
+
+    <input
+      type="hidden"
+      name="wallet_id"
+      value={transferSourceWalletId}
+    />
+
+    <p>
+      Kantong asal:{" "}
+      {wallets.find(
+        (wallet) => String(wallet.id) === transferSourceWalletId,
+      )?.name}
+    </p>
+
+    <label className="block text-sm font-medium text-brand">
+      Kantong tujuan
+      <select name="to_wallet_id" required defaultValue="" className="mt-1 w-full rounded-xl border border-sand bg-white px-3 py-2">
+        <option value="">Pilih kantong tujuan</option>
+        {wallets
+          .filter(
+            (wallet) => String(wallet.id) !== transferSourceWalletId,
+          )
+          .map((wallet) => (
+            <option key={wallet.id} value={wallet.id}>
+              {wallet.name}
+            </option>
+          ))}
+      </select>
+    </label>
+  </>
+)}
+
+      {transactionType !== "transfer" && (
         <label className="block text-sm font-medium text-brand">
           Nama transaksi
           <input
-            name="title"
+            name="note"
             type="text"
             required
             placeholder="Contoh: Makan siang"
             className="mt-1 w-full rounded-xl border border-sand px-3 py-2"
           />
         </label>
+      )}
 
+      {transactionType !== "transfer" && (
         <label className="block text-sm font-medium text-brand">
           Kategori
           <select
@@ -580,6 +691,7 @@ async function handleAddWallet(newWallet) {
             ))}
           </select>
         </label>
+      )}
 
         <label className="block text-sm font-medium text-brand">
           Jumlah (Rp)
@@ -593,6 +705,7 @@ async function handleAddWallet(newWallet) {
           />
         </label>
 
+      {transactionType !== "transfer" && (
         <label className="block text-sm font-medium text-brand">
           Tanggal
           <input
@@ -607,6 +720,22 @@ async function handleAddWallet(newWallet) {
             className="mt-1 w-full rounded-xl border border-sand px-3 py-2"
           />
         </label>
+      )}
+
+      {transactionType !== "transfer" && (
+        <label className="block text-sm font-medium text-brand">
+          Foto bukti (opsional)
+          <input
+            type="file"
+            name="receipt"
+            accept="image/jpeg,image/png,image/webp"
+            className="mt-2 block w-full rounded-xl border border-sand bg-white px-3 py-2 text-sm"
+          />
+          <span className="mt-1 block text-xs text-brand-soft">
+            JPG, PNG, atau WebP. Maksimal 2 MB.
+          </span>
+        </label>
+      )}
 
         <button
           type="submit"

@@ -21,10 +21,10 @@ const name =
                 <img
                 src={photo}
                 alt={`Foto profil ${name}`}
-                className="h-20 w-20 rounded-full border-2 border-white/50 object-cover"
+                className="h-20 w-20 shrink-0 aspect-square rounded-full border-2 border-white/50 object-cover"
                 />
             ) : (
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#F6B93B] text-3xl font-bold text-brand">
+                <div className="flex h-20 w-20 shrink-0 aspect-square items-center justify-center rounded-full bg-[#F6B93B] text-3xl font-bold text-brand">
                 {name.charAt(0).toUpperCase()}
                 </div>
             )}

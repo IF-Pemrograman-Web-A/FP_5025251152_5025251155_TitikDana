@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArcElement, Chart as ChartJS, Legend, Tooltip, } from "chart.js";
 import { Pie } from "react-chartjs-2";
-import { apiRequest } from "./api.js";
+import { apiRequest, apiRequestBlob } from "./api.js";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -52,6 +52,7 @@ function formatTransactionFromApi(item) {
 
     return {
         id: item.id,
+        hasReceipt: item.has_receipt,
         type: item.type,
         title:
         item.note?.trim() ||
@@ -99,6 +100,9 @@ function formatTransactionFromApi(item) {
 
 export default function Laporan() {
     const [transactions, setTransactions] = useState([]);
+    const [selectedTransaction, setSelectedTransaction] = useState(null);
+    const [receiptUrl, setReceiptUrl] = useState("");
+    const [receiptError, setReceiptError] = useState("");
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState("");
 
@@ -141,7 +145,36 @@ export default function Laporan() {
         };
 }, []);
 
-    const [period, setPeriod] = useState("week");
+useEffect(() => {
+    let masihAktif = true;
+    let objectUrl = "";
+
+    setReceiptUrl("");
+    setReceiptError("");
+
+    if (!selectedTransaction?.hasReceipt) return;
+
+    apiRequestBlob(`/api/transactions/${selectedTransaction.id}/receipt`)
+        .then((blob) => {
+        if (!masihAktif) return;
+
+        objectUrl = URL.createObjectURL(blob);
+        setReceiptUrl(objectUrl);
+        })
+        .catch((error) => {
+        if (masihAktif) {
+            setReceiptError(error.message || "Gagal memuat foto bukti.");
+        }
+        });
+
+    return () => {
+        masihAktif = false;
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+}, [selectedTransaction]);
+
+    const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
+    const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
     const [selectedType, setSelectedType] = useState("all");
     const [selectedCategory, setSelectedCategory] =
         useState("Semua kategori");
@@ -161,29 +194,37 @@ export default function Laporan() {
     ];
 
     const filteredTransactions = useMemo(() => {
-        const { start, end } = getDateRange(period);
+    const start = new Date(selectedYear, selectedMonth, 1);
+    const end = new Date(
+        selectedYear,
+        selectedMonth + 1,
+        0,
+        23,
+        59,
+        59,
+        999,
+    );
 
-        return transactions
+    return transactions
         .filter((transaction) => {
-            if (!transaction.dateISO) return false;
+        if (!transaction.dateISO) return false;
 
-            const date = new Date(`${transaction.dateISO}T00:00:00`);
-            const matchesPeriod = date >= start && date <= end;
-            const matchesType =
+        const date = new Date(`${transaction.dateISO}T00:00:00`);
+        const matchesMonth = date >= start && date <= end;
+        const matchesType =
             selectedType === "all" || transaction.type === selectedType;
-            const matchesCategory =
+        const matchesCategory =
             selectedCategory === "Semua kategori" ||
             transaction.category === selectedCategory;
 
-            return matchesPeriod && matchesType && matchesCategory;
+        return matchesMonth && matchesType && matchesCategory;
         })
         .sort((a, b) => b.dateISO.localeCompare(a.dateISO));
-    }, [transactions, period, selectedType, selectedCategory]);
+    }, [transactions, selectedMonth, selectedYear, selectedType, selectedCategory]);
 
     const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-
+    const currentMonth = selectedMonth;
+    const reportYear = selectedYear;
     const monthlyExpenses = expenseTransactions.filter((transaction) => {
         if (!transaction.dateISO) return false;
 
@@ -191,7 +232,7 @@ export default function Laporan() {
 
         return (
         date.getMonth() === currentMonth &&
-        date.getFullYear() === currentYear
+        date.getFullYear() === reportYear
         );
     });
 
@@ -254,7 +295,18 @@ export default function Laporan() {
     const monthLabel = new Intl.DateTimeFormat("id-ID", {
         month: "long",
         year: "numeric",
-    }).format(now);
+    }).format(new Date(selectedYear, selectedMonth, 1));
+
+    const optionCurrentYear = new Date().getFullYear();
+    const yearsInTransactions = transactions
+        .map((transaction) => Number(transaction.dateISO?.slice(0, 4)))
+        .filter(Number.isFinite);
+
+    const earliestYear = Math.min(optionCurrentYear, ...yearsInTransactions);
+    const yearOptions = Array.from(
+        { length: optionCurrentYear - earliestYear + 1 },
+        (_, index) => optionCurrentYear - index,
+    );
 
     return (
         <div className="mx-auto max-w-5xl px-5 py-8">
@@ -319,21 +371,35 @@ export default function Laporan() {
             </div>
             </div>
 
-            <div className="mt-5 flex gap-2 overflow-x-auto">
-            {periodOptions.map((option) => (
-                <button
-                key={option.value}
-                onClick={() => setPeriod(option.value)}
-                className={`rounded-xl px-4 py-2 text-sm font-medium ${
-                    period === option.value
-                    ? "bg-brand text-white"
-                    : "bg-page text-brand hover:bg-sand"
-                }`}
-                >
-                {option.label}
-                </button>
-            ))}
-            </div>
+    <div className="mt-5 flex flex-wrap gap-2">
+    <select
+        value={selectedMonth}
+        onChange={(event) => setSelectedMonth(Number(event.target.value))}
+        className="rounded-xl border border-sand bg-white px-3 py-2 text-sm"
+        aria-label="Pilih bulan"
+    >
+        {Array.from({ length: 12 }, (_, month) => (
+        <option key={month} value={month}>
+            {new Intl.DateTimeFormat("id-ID", { month: "long" }).format(
+            new Date(2026, month, 1),
+            )}
+        </option>
+        ))}
+    </select>
+
+    <select
+        value={selectedYear}
+        onChange={(event) => setSelectedYear(Number(event.target.value))}
+        className="rounded-xl border border-sand bg-white px-3 py-2 text-sm"
+        aria-label="Pilih tahun"
+    >
+        {yearOptions.map((year) => (
+        <option key={year} value={year}>
+            {year}
+        </option>
+        ))}
+    </select>
+    </div>
 
             <div className="mt-4 divide-y divide-sand">
             {loading ? (
@@ -365,6 +431,7 @@ export default function Laporan() {
                     <article
                     key={transaction.id}
                     className="flex items-center justify-between gap-4 py-4"
+                    onClick={() => setSelectedTransaction(transaction)}
                     >
                     <div className="flex min-w-0 items-center gap-4">
                         <span
@@ -402,6 +469,71 @@ export default function Laporan() {
             )}
             </div>
         </section>
+
+        {selectedTransaction && (
+            <div
+                className="fixed inset-0 z-50 grid place-items-center bg-black/50 px-4"
+                onClick={(event) => {
+                if (event.target === event.currentTarget) {
+                    setSelectedTransaction(null);
+                }
+                }}
+            >
+                <section
+                role="dialog"
+                aria-modal="true"
+                className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-xl"
+                >
+                <div className="flex items-start justify-between gap-4">
+                    <div>
+                    <h2 className="text-xl font-bold text-brand">
+                        {selectedTransaction.title}
+                    </h2>
+                    <p className="mt-1 text-sm text-brand-soft">
+                        {selectedTransaction.detail}
+                    </p>
+                    </div>
+
+                    <button
+                    type="button"
+                    onClick={() => setSelectedTransaction(null)}
+                    className="text-2xl text-brand-soft"
+                    aria-label="Tutup detail transaksi"
+                    >
+                    ×
+                    </button>
+                </div>
+
+                <p className="mt-5 text-sm text-brand-soft">
+                    {selectedTransaction.date}
+                </p>
+                <p className="mt-1 text-2xl font-bold text-brand">
+                    {formatRupiah(selectedTransaction.amount)}
+                </p>
+
+                <div className="mt-5">
+                    <h3 className="mb-2 font-semibold text-brand">Foto bukti</h3>
+
+                    {!selectedTransaction.hasReceipt ? (
+                    <p className="text-sm text-brand-soft">
+                        Tidak ada foto bukti untuk transaksi ini.
+                    </p>
+                    ) : receiptUrl ? (
+                    <img
+                        src={receiptUrl}
+                        alt={`Foto bukti ${selectedTransaction.title}`}
+                        className="max-h-96 w-full rounded-xl border border-sand object-contain"
+                    />
+                    ) : receiptError ? (
+                    <p className="text-sm text-merah">{receiptError}</p>
+                    ) : (
+                    <p className="text-sm text-brand-soft">Memuat foto bukti...</p>
+                    )}
+                </div>
+                </section>
+            </div>
+        )}
+
         </div>
     );
     }
