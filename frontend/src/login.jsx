@@ -2,11 +2,13 @@ import { GoogleLogin } from "@react-oauth/google";
 
 export default function Login({ onGoogleLogin, isOnline }) {
 
+// tampilan halaman login
 return (
     <main className="min-h-screen w-full overflow-x-hidden bg-[#F7F6F2] px-5 py-8">
         <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full min-w-0 max-w-6xl items-center justify-center">
         <section className="box-border w-full min-w-0 max-w-md rounded-b-[3rem] bg-[#A27B5C] p-6 text-white shadow-lg sm:p-10">
         <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+            {/* logo */}
             <img
                 src="/Logo-TitikDana.png"
                 alt="Logo TitikDana"
@@ -18,6 +20,7 @@ return (
         <div className="mt-12">
             <p className="text-sm font-medium text-white/80"> Selamat datang </p>
             <h1 className="mt-2 text-3xl font-bold"> Masuk ke TitikDana </h1>
+            {/* warning kalo offline */}
             {!isOnline && (
                 <div
                     role="status"
@@ -33,6 +36,7 @@ return (
         </div>
 
     <div className="mt-8 flex justify-center">
+        {/* tombol login google */}
         <GoogleLogin
             onSuccess={(credentialResponse) => {
             const credential = credentialResponse.credential;

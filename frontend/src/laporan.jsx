@@ -3,8 +3,10 @@ import { ArcElement, Chart as ChartJS, Legend, Tooltip, } from "chart.js";
 import { Pie } from "react-chartjs-2";
 import { apiRequest, apiRequestBlob } from "./api.js";
 
+// chart.js buat pie chart
 ChartJS.register(ArcElement, Tooltip, Legend);
 
+    // opsi periode
     const periodOptions = [
     { value: "day", label: "Hari" },
     { value: "week", label: "Minggu" },
@@ -12,6 +14,7 @@ ChartJS.register(ArcElement, Tooltip, Legend);
     { value: "year", label: "Tahun" },
     ];
 
+    // opsi filter
     const typeOptions = [
     { value: "all", label: "Semua jenis" },
     { value: "expense", label: "Pengeluaran" },
@@ -19,6 +22,7 @@ ChartJS.register(ArcElement, Tooltip, Legend);
     { value: "transfer", label: "Transfer antar kantong" },
     ];
 
+    // warna pie chart
     const chartColors = [
     "#A27B5C",
     "#26A673",
@@ -29,6 +33,7 @@ ChartJS.register(ArcElement, Tooltip, Legend);
     "#4E91A8",
     ];
 
+    // format angka ke rupiah
     function formatRupiah(amount) {
     return new Intl.NumberFormat("id-ID", {
         style: "currency",
@@ -37,6 +42,7 @@ ChartJS.register(ArcElement, Tooltip, Legend);
     }).format(amount);
     }
 
+    // format transaksi dari API
 function formatTransactionFromApi(item) {
     const dateISO = item.transaction_date;
     const category =
@@ -68,6 +74,7 @@ function formatTransactionFromApi(item) {
     };
 }
 
+    // ambil nama kategori
     function getTransactionCategory(transaction) {
     if (transaction.category) return transaction.category;
     if (transaction.type === "income") return "Pemasukan";
@@ -75,6 +82,7 @@ function formatTransactionFromApi(item) {
     return "Lainnya";
     }
 
+    // hitung rentang tanggal
     function getDateRange(period) {
     const end = new Date();
     end.setHours(23, 59, 59, 999);
@@ -98,6 +106,7 @@ function formatTransactionFromApi(item) {
     return { start, end };
     }
 
+// halaman laporan
 export default function Laporan() {
     const [transactions, setTransactions] = useState([]);
     const [selectedTransaction, setSelectedTransaction] = useState(null);
@@ -106,6 +115,7 @@ export default function Laporan() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState("");
 
+    // ambil semua transaksi
     useEffect(() => {
         let masihAktif = true;
 
@@ -145,6 +155,7 @@ export default function Laporan() {
         };
 }, []);
 
+// load foto saat klik transaksi
 useEffect(() => {
     let masihAktif = true;
     let objectUrl = "";
@@ -169,21 +180,25 @@ useEffect(() => {
 
     return () => {
         masihAktif = false;
+        // hapus url sementara
         if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
 }, [selectedTransaction]);
 
+    // state filter bulan, tahun, jenis, kategori
     const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
     const [selectedType, setSelectedType] = useState("all");
     const [selectedCategory, setSelectedCategory] =
         useState("Semua kategori");
 
+    // hanya transaksi pengeluaran
     const expenseTransactions = useMemo(
         () => transactions.filter((transaction) => transaction.type === "expense"),
         [transactions],
     );
 
+    // daftar kategori dropdown
     const categories = [
         "Semua kategori",
         ...new Set(
@@ -193,6 +208,7 @@ useEffect(() => {
         ),
     ];
 
+    // Filter transaksi sesuai bulan, tahun, jenis, dan kategori
     const filteredTransactions = useMemo(() => {
     const start = new Date(selectedYear, selectedMonth, 1);
     const end = new Date(
@@ -225,6 +241,7 @@ useEffect(() => {
     const now = new Date();
     const currentMonth = selectedMonth;
     const reportYear = selectedYear;
+    // Pengeluaran pada bulan dan tahun terpilih
     const monthlyExpenses = expenseTransactions.filter((transaction) => {
         if (!transaction.dateISO) return false;
 
@@ -236,6 +253,7 @@ useEffect(() => {
         );
     });
 
+    // Total pengeluaran per kategori
     const monthlyTotalsByCategory = monthlyExpenses.reduce(
         (totals, transaction) => {
         const category = getTransactionCategory(transaction);
@@ -250,11 +268,13 @@ useEffect(() => {
 
     const monthlyCategories = Object.keys(monthlyTotalsByCategory);
 
+    // Total pengeluaran bulan terpilih
     const monthlyTotal = monthlyExpenses.reduce(
         (total, transaction) => total + Number(transaction.amount || 0),
         0,
     );
 
+    // Data pie chart
     const pieData = {
         labels: monthlyCategories,
         datasets: [
@@ -271,6 +291,7 @@ useEffect(() => {
         ],
     };
 
+    // Pengaturan pie chart (legend dan tooltip rupiah)
     const pieOptions = {
         responsive: true,
         maintainAspectRatio: false,
@@ -292,11 +313,13 @@ useEffect(() => {
         },
     };
 
+    // Label bulan untuk judul
     const monthLabel = new Intl.DateTimeFormat("id-ID", {
         month: "long",
         year: "numeric",
     }).format(new Date(selectedYear, selectedMonth, 1));
 
+    // Daftar tahun untuk dropdown
     const optionCurrentYear = new Date().getFullYear();
     const yearsInTransactions = transactions
         .map((transaction) => Number(transaction.dateISO?.slice(0, 4)))
@@ -309,11 +332,13 @@ useEffect(() => {
     );
 
     return (
+        // Tampilan halaman laporan
         <div className="mx-auto max-w-5xl px-5 py-8">
         <h1 className="text-2xl font-bold text-brand">
             Laporan Pengeluaran
         </h1>
 
+        {/* total pengeluaran dan pie chart */}
         <section className="mt-6 rounded-3xl bg-brand p-6 text-white shadow-sm sm:p-8">
             <p className="text-sm text-white/75">
             Total pengeluaran bulan {monthLabel}
@@ -324,6 +349,7 @@ useEffect(() => {
             </h2>
 
             <div className="mt-6 rounded-2xl bg-white/10 p-4">
+            {/* Pie chart, atau pesan jika belum ada pengeluaran */}
             {monthlyCategories.length > 0 ? (
                 <div className="relative mx-auto h-72 max-w-xl">
                 <Pie data={pieData} options={pieOptions} />
@@ -336,12 +362,14 @@ useEffect(() => {
             </div>
         </section>
 
+        {/* histori transaksi */}
         <section className="mt-8 rounded-3xl border border-sand bg-white p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
             <h2 className="text-xl font-bold text-brand">
                 Histori Transaksi
             </h2>
 
+            {/* filter jenis dan kategori */}
             <div className="flex flex-wrap gap-2">
                 <select
                 value={selectedType}
@@ -371,6 +399,7 @@ useEffect(() => {
             </div>
             </div>
 
+     {/* filter bulan dan tahun */}
     <div className="mt-5 flex flex-wrap gap-2">
     <select
         value={selectedMonth}
@@ -402,6 +431,7 @@ useEffect(() => {
     </div>
 
             <div className="mt-4 divide-y divide-sand">
+            {/* daftar transaksi : loading, error, data, atau kosong */}
             {loading ? (
             <p className="py-8 text-center text-sm text-brand-soft">
                 Memuat transaksi...
@@ -415,6 +445,7 @@ useEffect(() => {
                 const isIncome = transaction.type === "income";
                 const isTransfer = transaction.type === "transfer";
 
+                // warna penanda dan tanda nominal per jenis
                 const markerColor = isIncome
                     ? "bg-hijau"
                     : isTransfer
@@ -470,6 +501,7 @@ useEffect(() => {
             </div>
         </section>
 
+        {/* modal detail transaksi */}
         {selectedTransaction && (
             <div
                 className="fixed inset-0 z-50 grid place-items-center bg-black/50 px-4"
@@ -514,6 +546,7 @@ useEffect(() => {
                 <div className="mt-5">
                     <h3 className="mb-2 font-semibold text-brand">Foto bukti</h3>
 
+                    {/* foto bukti */}
                     {!selectedTransaction.hasReceipt ? (
                     <p className="text-sm text-brand-soft">
                         Tidak ada foto bukti untuk transaksi ini.
