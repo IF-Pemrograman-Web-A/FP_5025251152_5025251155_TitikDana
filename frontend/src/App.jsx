@@ -229,6 +229,49 @@ async function handleAddTransaction(event) {
     payload.to_wallet_id = Number(formData.get("to_wallet_id"));
   }
 
+  if (transactionType === "transfer") {
+    const sourceWallet = wallets.find(
+      (wallet) => Number(wallet.id) === Number(payload.wallet_id)
+    );
+    const sourceBalance = Number(sourceWallet?.current_balance ?? 0);
+
+    if (payload.amount > sourceBalance) {
+      setTransactionError(
+        `Saldo tidak cukup. Saldo tersedia ${formatRupiah(sourceBalance)}.`
+      );
+      return;
+    }
+  }
+
+  if (
+    transactionType === "expense" ||
+    transactionType === "transfer"
+  ) {
+    const sourceWallet = wallets.find(
+      (wallet) => Number(wallet.id) === Number(payload.wallet_id)
+    );
+    const sourceBalance = Number(sourceWallet?.current_balance ?? 0);
+
+    if (payload.amount > sourceBalance) {
+      setTransactionError(
+        `Saldo kantong tidak cukup. Saldo tersedia ${formatRupiah(sourceBalance)}.`
+      );
+      return;
+    }
+  }
+
+  const batasNominal = 9999999999999; // batas integer untuk kolom DECIMAL(15,2)
+
+  if (
+    transactionType === "income" &&
+    (!Number.isFinite(payload.amount) || payload.amount > batasNominal)
+  ) {
+    setTransactionError(
+      `Nominal pemasukan terlalu besar. Maksimum ${formatRupiah(batasNominal)}.`
+    );
+    return;
+  }
+
   const requestBody = new FormData();
 
   Object.entries(payload).forEach(([key, value]) => {
@@ -534,7 +577,13 @@ async function handleDeleteWallet(walletId) {
           >
             <p className="text-sm text-brand-soft">{wallet.type}</p>
             <h3 className="mt-1 text-lg font-semibold">{wallet.name}</h3>
-            <p className="mt-6 text-2xl font-bold">{wallet.balance}</p>
+            <p   className={`mt-6 whitespace-nowrap font-bold leading-tight text-brand ${
+              String(wallet.balance ?? "").length > 20
+                ? "text-base"
+                : String(wallet.balance ?? "").length > 16
+                  ? "text-lg"
+                  : "text-2xl"
+            }`}>{wallet.balance}</p>
           </article>
         ))}
       </div>
@@ -657,8 +706,8 @@ async function handleDeleteWallet(walletId) {
 {/* kantong sumber untuk pengeluaran */}
 {transactionType === "expense" && (
   <label className="block text-sm font-medium text-brand">
-    Kantong sumber
-    <select name="wallet_id" required defaultValue="">
+    <span className="mb-1.5 block">Kantong sumber</span>
+    <select name="wallet_id" required defaultValue="" className="mt-1 w-full rounded-xl border border-sand bg-white px-3 py-2">
       <option value="">Pilih kantong sumber</option>
       {wallets.map((wallet) => (
         <option key={wallet.id} value={wallet.id}>
@@ -794,6 +843,16 @@ async function handleDeleteWallet(walletId) {
       )}
 
         {/*Tombol Submit Form*/}
+
+        {transactionError && (
+          <p
+            role="alert"
+            className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+          >
+            {transactionError}
+          </p>
+        )}
+
         <button
           type="submit"
           className="w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white transition hover:bg-brand-soft"

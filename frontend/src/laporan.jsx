@@ -291,6 +291,44 @@ useEffect(() => {
         ],
     };
 
+    const monthlyIncomes = transactions.filter((transaction) => {
+        if (!transaction.dateISO) return false;
+
+        const date = new Date(`${transaction.dateISO}T00:00:00`);
+
+        return (
+            transaction.type === "income" &&
+            date.getMonth() === currentMonth &&
+            date.getFullYear() === reportYear
+        );
+        });
+
+        const incomeTotalsByCategory = monthlyIncomes.reduce((totals, transaction) => {
+        const category = getTransactionCategory(transaction);
+        totals[category] =
+            (totals[category] || 0) + Number(transaction.amount || 0);
+        return totals;
+        }, {});
+
+        const incomeCategories = Object.keys(incomeTotalsByCategory);
+
+        const monthlyIncomeTotal = monthlyIncomes.reduce(
+        (total, transaction) => total + Number(transaction.amount || 0),
+        0
+        );
+
+        const incomePieData = {
+        labels: incomeCategories,
+        datasets: [{
+            data: incomeCategories.map((category) => incomeTotalsByCategory[category]),
+            backgroundColor: incomeCategories.map(
+            (_, index) => chartColors[index % chartColors.length]
+            ),
+            borderColor: "#2C3639",
+            borderWidth: 3,
+        }],
+    };
+
     // Pengaturan pie chart (legend dan tooltip rupiah)
     const pieOptions = {
         responsive: true,
@@ -335,31 +373,61 @@ useEffect(() => {
         // Tampilan halaman laporan
         <div className="mx-auto max-w-5xl px-5 py-8">
         <h1 className="text-2xl font-bold text-brand">
-            Laporan Pengeluaran
+            Laporan Transaksi
         </h1>
 
         {/* total pengeluaran dan pie chart */}
         <section className="mt-6 rounded-3xl bg-brand p-6 text-white shadow-sm sm:p-8">
-            <p className="text-sm text-white/75">
-            Total pengeluaran bulan {monthLabel}
-            </p>
+            <div className="flex snap-x snap-mandatory touch-pan-x overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 
-            <h2 className="mt-2 text-3xl font-bold">
-            {formatRupiah(monthlyTotal)}
-            </h2>
-
-            <div className="mt-6 rounded-2xl bg-white/10 p-4">
-            {/* Pie chart, atau pesan jika belum ada pengeluaran */}
-            {monthlyCategories.length > 0 ? (
-                <div className="relative mx-auto h-72 max-w-xl">
-                <Pie data={pieData} options={pieOptions} />
-                </div>
-            ) : (
-                <p className="py-12 text-center text-sm text-white/75">
-                Belum ada pengeluaran bulan ini.
+                {/* Slide pengeluaran */}
+                <article className="w-full shrink-0 snap-center">
+                <p className="text-sm text-white/75">
+                    Total pengeluaran bulan {monthLabel}
                 </p>
-            )}
+                <h2 className="mt-2 text-3xl font-bold">
+                    {formatRupiah(monthlyTotal)}
+                </h2>
+
+                <div className="mt-6 rounded-2xl bg-white/10 p-4">
+                    {monthlyCategories.length > 0 ? (
+                    <div className="relative mx-auto h-72 max-w-xl">
+                        <Pie data={pieData} options={pieOptions} />
+                    </div>
+                    ) : (
+                    <p className="py-12 text-center text-sm text-white/75">
+                        Belum ada pengeluaran bulan ini.
+                    </p>
+                    )}
+                </div>
+                </article>
+
+                {/* Slide pemasukan */}
+                <article className="w-full shrink-0 snap-center">
+                <p className="text-sm text-white/75">
+                    Total pemasukan bulan {monthLabel}
+                </p>
+                <h2 className="mt-2 text-3xl font-bold">
+                    {formatRupiah(monthlyIncomeTotal)}
+                </h2>
+
+                <div className="mt-6 rounded-2xl bg-white/10 p-4">
+                    {incomeCategories.length > 0 ? (
+                    <div className="relative mx-auto h-72 max-w-xl">
+                        <Pie data={incomePieData} options={pieOptions} />
+                    </div>
+                    ) : (
+                    <p className="py-12 text-center text-sm text-white/75">
+                        Belum ada pemasukan bulan ini.
+                    </p>
+                    )}
+                </div>
+                </article>
+
             </div>
+            <p className="mt-3 text-center text-xs text-white/70">
+                Geser ke samping untuk melihat grafik lainnya
+            </p>
         </section>
 
         {/* histori transaksi */}
