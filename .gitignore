@@ -1,0 +1,31 @@
+# Environment variables (rahasia database & Google Client ID)
+.env
+backend/.env
+frontend/.env
+
+# File unggahan foto struk lokal & pengujian (jangan masuk repo)
+backend/storage/receipts/*
+!backend/storage/receipts/.gitkeep
+
+# Cache & file sementara Python (hasil menjalankan test_transactions.py / fake_google.py)
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# Dependencies & Build (PHP / Node / Frontend)
+/vendor/
+backend/vendor/
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+
+# Logs & file sementara sistem/editor
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,17 @@
+{
+    "name": "TitikDana",
+    "short_name": "TitikDana",
+    "description": "Catat pemasukan, pengeluaran, dan kantong keuanganmu.",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#F7F6F2",
+    "theme_color": "#2C3639",
+    "icons": [
+        {
+        "src": "/Logo-TitikDana.png",
+        "sizes": "any",
+        "type": "image/png"
+        }
+    ]
+}

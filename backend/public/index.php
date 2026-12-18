@@ -3,12 +3,14 @@
 declare(strict_types=1);
 
 use App\Config\Env;
+use App\Helpers\ApiException;
 use App\Helpers\ApiResponse;
 use App\Helpers\Request;
 use App\Middleware\AuthMiddleware;
 
 $root = dirname(__DIR__);
 
+// Autoload sederhana: namespace App\ -> folder src/
 spl_autoload_register(static function (string $class) use ($root): void {
     $prefix = 'App\\';
     if (strncmp($class, $prefix, strlen($prefix)) !== 0) {
@@ -20,8 +22,8 @@ spl_autoload_register(static function (string $class) use ($root): void {
     }
 });
 
-Env::load($root . '/env');
-date_default_timezone_set(ENv::get('APP_TIMEZONE', 'Asia/Jakarta'));
+Env::load($root . '/.env');
+date_default_timezone_set(Env::get('APP_TIMEZONE', 'Asia/Jakarta'));
 
 $debug = Env::get('APP_ENV', 'production') !== 'production';
 error_reporting(E_ALL);
@@ -30,6 +32,7 @@ ini_set('log_errors', '1');
 
 header('X-Content-Type-Options: nosniff');
 
+// CORS: izinkan frontend yang terdaftar di FRONTEND_ORIGIN, termasuk cookie sesi
 $allowedOrigins = array_filter(array_map('trim', explode(',', Env::get('FRONTEND_ORIGIN', ''))));
 $requestOrigin = $_SERVER['HTTP_ORIGIN'] ?? '';
 if ($requestOrigin !== '' && in_array($requestOrigin, $allowedOrigins, true)) {
@@ -44,6 +47,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
     exit;
 }
 
+// Sesi login (gc_maxlifetime harus ikut diatur, default PHP hanya 24 menit)
 ini_set('session.gc_maxlifetime', (string) (int) Env::get('SESSION_LIFETIME', '604800'));
 session_name(Env::get('SESSION_NAME', 'titikdana_session'));
 session_set_cookie_params([
@@ -55,6 +59,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
+/** Menerjemahkan error database (termasuk SIGNAL dari trigger) menjadi respons API. */
 function respondDatabaseError(PDOException $e, bool $debug): never
 {
     $driverCode = (int) ($e->errorInfo[1] ?? 0);
@@ -104,7 +109,7 @@ try {
             if (!class_exists(AuthMiddleware::class)) {
                 ApiResponse::error('Autentikasi belum diimplementasikan', 501);
             }
-            AuthMiddleware::handle($request); // ngisi $request->userId
+            AuthMiddleware::handle($request); // mengisi $request->userId atau menjawab 401
         }
 
         if ($handler instanceof Closure) {
@@ -126,6 +131,8 @@ try {
     }
 
     ApiResponse::notFound('Endpoint tidak ditemukan');
+} catch (ApiException $e) {
+    ApiResponse::error($e->getMessage(), $e->status, $e->errors);
 } catch (PDOException $e) {
     respondDatabaseError($e, $debug);
 } catch (Throwable $e) {
