@@ -5,6 +5,7 @@ import Laporan from "./laporan.jsx";
 import ProfilePage from "./profile.jsx";
 import { apiRequest } from "./api.js";
 
+// format angka menjadi rupiah (Rp.)
 function formatRupiah(amount) {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
@@ -13,6 +14,7 @@ function formatRupiah(amount) {
   }).format(amount);
 }
 
+// ngubah data transaksi dari API 
 function formatTransactionForHome(item) {
   const category =
     item.category_name ||
@@ -98,6 +100,7 @@ useEffect(() => {
   let masihAktif = true;
   let bulanTerakhir = currentMonthKey();
 
+  // Ambil ringkasan dan kantong habis login
   async function ambilRingkasan() {
     try {
       const data = await apiRequest("/api/summary");
@@ -120,6 +123,7 @@ useEffect(() => {
     }
   }
 
+  // ambil ulang ringkasan habis ganti bulan
   function cekPergantianBulan() {
     const bulanSekarang = currentMonthKey();
 
@@ -142,6 +146,7 @@ useEffect(() => {
   };
 }, [showLoginPreview]);
 
+// ambil kategori saat modal dibuka
 useEffect(() => {
   if (showLoginPreview || !showTransactionModal) return;
 
@@ -169,6 +174,7 @@ useEffect(() => {
   };
 }, [showLoginPreview, showTransactionModal, transactionType]);
 
+// ambil 5 transaksi terbaru
 useEffect(() => {
   if (showLoginPreview) return;
 
@@ -196,6 +202,7 @@ useEffect(() => {
   };
 }, [showLoginPreview]);
 
+// nyimpen transaksi terbaru
 async function handleAddTransaction(event) {
   event.preventDefault();
 
@@ -246,6 +253,7 @@ async function handleAddTransaction(event) {
     setTransactionType("expense");
     setTransactionError("");
 
+    // refresg data setelah transaksi tersimpan
     try {
       const [summaryData, walletData, transactionResult] = await Promise.all([
         apiRequest("/api/summary"),
@@ -271,6 +279,7 @@ async function handleAddTransaction(event) {
   }
 }
 
+  // login google
   async function handleGoogleLogin(credential) {
   const response = await fetch(
     `${import.meta.env.VITE_API_BASE_URL}/api/auth/google`,
@@ -290,6 +299,7 @@ async function handleAddTransaction(event) {
     throw new Error(result.message || "Login Google gagal.");
   }
 
+    // ambil data user
     const userData =
     result.data?.user ??
     result.data?.profile ??
@@ -312,6 +322,7 @@ async function handleAddTransaction(event) {
     setShowLoginPreview(false);
 }
 
+// logout
 async function handleLogout() {
   try {
     const response = await fetch(
@@ -336,6 +347,7 @@ async function handleLogout() {
   }
 }
 
+// tambah kantong
 async function handleAddWallet(newWallet) {
   const savedWallet = await apiRequest("/api/wallets", {
     method: "POST",
@@ -352,6 +364,7 @@ async function handleAddWallet(newWallet) {
   ]);
 }
 
+// edit kantong
 async function handleUpdateWallet(walletId, changes) {
   const updatedWallet = await apiRequest(`/api/wallets/${walletId}`, {
     method: "PUT",
@@ -370,6 +383,7 @@ async function handleUpdateWallet(walletId, changes) {
   );
 }
 
+// hapus kantong
 async function handleDeleteWallet(walletId) {
   const result = await apiRequest(`/api/wallets/${walletId}`, {
     method: "DELETE",
@@ -385,6 +399,7 @@ async function handleDeleteWallet(walletId) {
   return result;
 }
 
+  // start transfer dari halaman kantong
   function handleStartTransfer(walletId) {
     setTransferSourceWalletId(String(walletId));
     setTransactionType("transfer");
@@ -392,12 +407,14 @@ async function handleDeleteWallet(walletId) {
     setShowTransactionModal(true);
   }
 
+  // jika blm login masuk ke page login
   if (showLoginPreview) {
     return <Login onGoogleLogin={handleGoogleLogin} isOnline={isOnline} />;
   }
 
   return (
     <main className="min-h-screen bg-page text-brand pb-24 sm:pb-0">
+      {/* header dan navigasi */}
       <header className="sticky top-0 z-20 border-b border-[#DCD7C9] bg-page/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-4">
           <div className="flex items-center gap-3">
@@ -427,6 +444,7 @@ async function handleDeleteWallet(walletId) {
         </div>
       </header>
 
+{/* banner offline */}
 {!isOnline && (
   <div
     role="status"
@@ -436,6 +454,7 @@ async function handleDeleteWallet(walletId) {
   </div>
 )}
 
+{/* pilih halaman sesuai menu yang aktif */}
 {activeMenu === "Kantong" ? (
   <WalletsPage
   wallets={wallets}
@@ -450,6 +469,7 @@ async function handleDeleteWallet(walletId) {
   <ProfilePage user={profile} onLogout={handleLogout} />
 ) : (
   <>
+  {/* tombol tambah transaksi */}
   <button
     type="button"
     onClick={() => {
@@ -475,6 +495,7 @@ async function handleDeleteWallet(walletId) {
 
       <div className="my-6 border-t border-white/20" />
 
+    {/* pemasukan dan pengeluaran bulan ini */}
       <div className="grid grid-cols-2 gap-4">
         <div>
           <p className="text-sm text-white/75">Pemasukan bulan ini</p>
@@ -501,6 +522,7 @@ async function handleDeleteWallet(walletId) {
         </button>
       </div>
 
+      {/* daftar kantong */}
       <div
         className="flex snap-x gap-4 overflow-x-auto pb-4"
         aria-label="Daftar kantong; geser ke samping untuk melihat lainnya"
@@ -518,6 +540,7 @@ async function handleDeleteWallet(walletId) {
       </div>
     </section>
 
+    {/* transaksi terbaru */}
     <section className="mt-8 rounded-b-[2.5rem] border border-sand bg-white p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-xl font-bold">Transaksi Terbaru</h2>
@@ -532,12 +555,14 @@ async function handleDeleteWallet(walletId) {
       </div>
 
       <div className="divide-y divide-sand">
+        {/* jika belum ada transaksi */}
         {transactions.length === 0 ? (
           <p className="py-8 text-center text-sm text-brand-soft">
             Belum ada transaksi terbaru.
           </p>
         ) : (
           transactions.map((transaction) => {
+            {/* warna penanda jenis transaksi */}
           const isIncome = transaction.type === "income";
           const isTransfer = transaction.type === "transfer";
           const markerColor = isIncome
@@ -584,6 +609,7 @@ async function handleDeleteWallet(walletId) {
 </>
 )}
 
+{/* modal tambah transaksi */}
 {showTransactionModal && (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
     <section
@@ -610,6 +636,7 @@ async function handleDeleteWallet(walletId) {
         </button>
       </div>
 
+      {/* form transaksi */}
       <form onSubmit={handleAddTransaction} className="space-y-4">
         {transactionType !== "transfer" && (
         <label className="block text-sm font-medium text-brand">
@@ -627,6 +654,7 @@ async function handleDeleteWallet(walletId) {
         </label>
         )}
 
+{/* kantong sumber untuk pengeluaran */}
 {transactionType === "expense" && (
   <label className="block text-sm font-medium text-brand">
     Kantong sumber
@@ -641,6 +669,7 @@ async function handleDeleteWallet(walletId) {
   </label>
 )}
 
+{/* bagian khusus transfer */}
 {transactionType === "transfer" && (
   <>
     <input
@@ -684,6 +713,7 @@ async function handleDeleteWallet(walletId) {
   </>
 )}
 
+      {/* nama transaksi */}
       {transactionType !== "transfer" && (
         <label className="block text-sm font-medium text-brand">
           Nama transaksi
@@ -697,6 +727,7 @@ async function handleDeleteWallet(walletId) {
         </label>
       )}
 
+      {/* kategori */}
       {transactionType !== "transfer" && (
         <label className="block text-sm font-medium text-brand">
           Kategori
@@ -715,6 +746,7 @@ async function handleDeleteWallet(walletId) {
         </label>
       )}
 
+      {/* jumlah */}
         <label className="block text-sm font-medium text-brand">
           Jumlah (Rp)
           <input
@@ -727,6 +759,7 @@ async function handleDeleteWallet(walletId) {
           />
         </label>
 
+      {/* tanggal (default hari ini) */}
       {transactionType !== "transfer" && (
         <label className="block text-sm font-medium text-brand">
           Tanggal
@@ -744,6 +777,7 @@ async function handleDeleteWallet(walletId) {
         </label>
       )}
 
+      {/*Foto bukti cuma jpeg, png, webp*/}
       {transactionType !== "transfer" && (
         <label className="block text-sm font-medium text-brand">
           Foto bukti (opsional)
@@ -759,6 +793,7 @@ async function handleDeleteWallet(walletId) {
         </label>
       )}
 
+        {/*Tombol Submit Form*/}
         <button
           type="submit"
           className="w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white transition hover:bg-brand-soft"

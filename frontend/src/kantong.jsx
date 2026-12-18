@@ -7,6 +7,7 @@ const walletTypeValues = {
     Tabungan: "other",
 };
 
+// format angka ke rupiah
 function formatRupiah(amount) {
     return new Intl.NumberFormat("id-ID", {
         style: "currency",
@@ -15,6 +16,7 @@ function formatRupiah(amount) {
     }).format(amount);
 }
 
+    // halaman daftar kantong
     export default function WalletsPage({
         wallets,
         onAddWallet,
@@ -22,12 +24,14 @@ function formatRupiah(amount) {
         onUpdateWallet,
         onDeleteWallet,
     }) {
+    
     const [showModal, setShowModal] = useState(false);
     const [selectedWallet, setSelectedWallet] = useState(null);
     const [editingWallet, setEditingWallet] = useState(null);
     const [name, setName] = useState("");
     const [type, setType] = useState("Uang tunai");
 
+// simpan kantong untuk tambah atau edit
 async function handleSubmit(event) {
     event.preventDefault();
 
@@ -54,6 +58,7 @@ async function handleSubmit(event) {
     }
 }
 
+// hapus kantong dengan notif confirm
 async function handleDeleteSelectedWallet() {
     if (!selectedWallet) return;
 
@@ -75,6 +80,7 @@ async function handleDeleteSelectedWallet() {
     }
 }
 
+// tampilan halaman kantong
 return (
     <div className="mx-auto max-w-5xl px-5 py-8">
     <div className="mb-6">
@@ -82,6 +88,7 @@ return (
     </div>
 
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* card kantong */}
         {wallets.map((wallet) => (
         <article
             key={wallet.id}
@@ -97,6 +104,7 @@ return (
             <button
             type="button"
             onClick={(event) => {
+            {/* cegah klik tombol ikut membuka detail card */}
             event.stopPropagation();
             onTransferWallet(wallet.id);
             }}
@@ -110,6 +118,7 @@ return (
         <button
             type="button"
             onClick={() => {
+            {/* buka modal kosong buat kantong baru */}
             setEditingWallet(null);
             setName("");
             setType("Uang tunai");
@@ -122,6 +131,7 @@ return (
         </button>
     </div>
 
+    {/* modal detail kantong */}
     {selectedWallet && (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-4">
         <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
@@ -153,6 +163,7 @@ return (
             type="button"
             className="flex-1 rounded-xl border border-[#DCD7C9] px-4 py-3 font-semibold"
             onClick={() => {
+            {/* isi form data kantong yg diedit */}
             setName(selectedWallet.name);
             setType(selectedWallet.type);
             setEditingWallet(selectedWallet);
@@ -174,6 +185,7 @@ return (
     </div>
     )}
 
+    {/* modal tambah atau edit kantong */}
     {showModal && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-4">
             <form

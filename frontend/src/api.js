@@ -1,6 +1,8 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
+// request ke api
 export async function apiRequest(path, options = {}) {
+    // cek body form data
     const isFormData = options.body instanceof FormData;
     const response = await fetch(`${API_BASE_URL}${path}`, {
         ...options,
@@ -22,6 +24,7 @@ export async function apiRequest(path, options = {}) {
     return result?.data ?? result;
 }
 
+// ambil file foto sebagai blob
 export async function apiRequestBlob(path) {
     const response = await fetch(`${API_BASE_URL}${path}`, {
         credentials: "include",

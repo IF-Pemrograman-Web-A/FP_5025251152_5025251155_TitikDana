@@ -5,6 +5,7 @@ import { GoogleOAuthProvider } from "@react-oauth/google";
 import "./index.css";
 import App from "./App.jsx";
 
+// render aplikasi
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <GoogleOAuthProvider
@@ -15,6 +16,7 @@ createRoot(document.getElementById("root")).render(
   </StrictMode>,
 );
 
+// daftarin service worker
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker

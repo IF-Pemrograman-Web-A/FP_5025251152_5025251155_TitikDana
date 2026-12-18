@@ -1,4 +1,5 @@
 export default function ProfilePage({ user, onLogout }) {
+// ambil nama, email, photo dari user
 const name =
     user?.name ||
     user?.display_name ||
@@ -8,6 +9,7 @@ const name =
     const email = user?.email || "Email belum tersedia";
     const photo = user?.picture || user?.photo || user?.avatar_url;
 
+    // tampilan halaman profile
     return (
         <div className="mx-auto max-w-5xl px-5 py-8">
         <h1 className="text-2xl font-bold text-brand">Profil</h1>
@@ -15,8 +17,10 @@ const name =
             Informasi akun TitikDana kamu.
         </p>
 
+        {/* card profil */}
         <section className="mt-6 rounded-3xl bg-brand p-6 text-white shadow-sm sm:p-8">
             <div className="flex items-center gap-5">
+            {/* foto profil atau inisal jika tidak ada foto */}
             {photo ? (
                 <img
                 src={photo}
@@ -37,6 +41,7 @@ const name =
             </div>
         </section>
 
+        {/* informasi akun */}
         <section className="mt-6 rounded-3xl border border-sand bg-white p-6">
             <h2 className="text-lg font-bold text-brand">Informasi Akun</h2>
 
@@ -57,6 +62,7 @@ const name =
             </div>
             </div>
 
+            {/* tombol logout */}
             <button
                 type="button"
                 onClick={onLogout}
