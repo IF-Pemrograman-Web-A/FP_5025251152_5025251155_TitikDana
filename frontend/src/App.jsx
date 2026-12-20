@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Login from "./login.jsx";
 import WalletsPage from "./kantong.jsx";
 import Laporan from "./laporan.jsx";
+import KategoriPage from "./kategori.jsx";
 import ProfilePage from "./profile.jsx";
 import { apiRequest } from "./api.js";
 
@@ -66,11 +67,12 @@ function formatWalletFromApi(wallet) {
   };
 }
 
-const menuItems = ["Beranda", "Kantong", "Laporan", "Profil"];
+const menuItems = ["Beranda", "Kantong", "Kategori", "Laporan", "Profil"];
 
 function App() {
   const [activeMenu, setActiveMenu] = useState("Beranda");
   const [showLoginPreview, setShowLoginPreview] = useState(true);
+  const [checkingSession, setCheckingSession] = useState(true);
   const [wallets, setWallets] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
@@ -81,6 +83,29 @@ function App() {
   const [transferSourceWalletId, setTransferSourceWalletId] = useState("");
   const [transactionError, setTransactionError] = useState("");
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+
+useEffect(() => {
+  let masihAktif = true;
+
+  apiRequest("/api/me")
+    .then((user) => {
+      if (!masihAktif) return;
+      setProfile(user);
+      setShowLoginPreview(false);
+    })
+    .catch(() => {
+      if (!masihAktif) return;
+      setProfile(null);
+      setShowLoginPreview(true);
+    })
+    .finally(() => {
+      if (masihAktif) setCheckingSession(false);
+    });
+
+  return () => {
+    masihAktif = false;
+  };
+}, []);
 
 useEffect(() => {
   const updateOnlineStatus = () => setIsOnline(navigator.onLine);
@@ -149,6 +174,12 @@ useEffect(() => {
 // ambil kategori saat modal dibuka
 useEffect(() => {
   if (showLoginPreview || !showTransactionModal) return;
+
+  if (transactionType === "transfer") {
+    setCategories([]);
+    setTransactionError("");
+    return;
+  }
 
   let masihAktif = true;
 
@@ -451,6 +482,10 @@ async function handleDeleteWallet(walletId) {
   }
 
   // jika blm login masuk ke page login
+  if (checkingSession) {
+    return <div className="p-6 text-center">Memuat sesi...</div>;
+  }
+
   if (showLoginPreview) {
     return <Login onGoogleLogin={handleGoogleLogin} isOnline={isOnline} />;
   }
@@ -506,6 +541,8 @@ async function handleDeleteWallet(walletId) {
   onUpdateWallet={handleUpdateWallet}
   onDeleteWallet={handleDeleteWallet}
   />
+) : activeMenu === "Kategori" ? (
+  <KategoriPage />
 ) : activeMenu === "Laporan" ? (
   <Laporan />
 ) : activeMenu === "Profil" ? (
