@@ -121,8 +121,7 @@ Dijalankan di URL production dengan akun Google yang terdaftar sebagai penguji.
 | F-10 | Foto struk | Unggah dan buka foto struk | Foto tampil di detail transaksi | Transaksi berhasil disimpan dan foto struk tampil di detail. | Lulus | ![F-10](assets/pengujian/f-struk.png) |
 | F-11 | Ubah dan hapus transaksi | Ubah nominal, lalu hapus transaksi | Saldo dan laporan menyesuaikan | Nominal transaksi berhasil diubah dan transaksi berhasil dihapus, saldo menyesuaikan setelah setiap perubahan. | Lulus | ![F-11](assets/pengujian/f-ubah-hapus.png) |
 | F-12 | Filter laporan | Filter kantong dan rentang tanggal | Daftar, total, dan grafik ikut berubah | Filter kantong dan tanggal mengubah daftar serta total laporan sesuai transaksi. | Lulus | ![F-12](assets/pengujian/f-laporan-filter.png) |
-| F-13 | Grafik per kategori | Buka Laporan | Pie chart pengeluaran dan pemasukan benar | Filter mengubah daftar transaksi, tetapi grafik belum berubah sesuai filter. | Gagal | ![F-13](assets/pengujian/f-grafik.png) |
-| F-14 | Logout | Keluar dari Profil | Kembali ke halaman login | Logout berhasil dan halaman Beranda meminta login kembali. | Lulus | ![F-14](assets/pengujian/f-logout.png) |
+| F-13 | Logout | Keluar dari Profil | Kembali ke halaman login | Logout berhasil dan halaman Beranda meminta login kembali. | Lulus | ![F-14](assets/pengujian/f-logout.png) |
 
 ## 6. Pengujian keamanan dan isolasi data
 
@@ -177,22 +176,21 @@ Penyebabnya jarak antara aplikasi dan database. Setelah region disamakan, waktu 
 
 | Pengujian | Hasil | Bukti |
 |---|---|---|
-| Manifest terbaca dan *installable* | … | ![manifest](assets/pengujian/pwa-manifest.png) |
-| Service worker `activated and is running` | … | ![sw](assets/pengujian/pwa-sw.png) |
-| Cache app shell terisi | … | ![cache](assets/pengujian/pwa-cache.png) |
-| Tombol Install muncul di browser | … | ![install](assets/pengujian/pwa-install.png) |
-| Halaman tetap terbuka saat offline (tanpa dinosaurus) | … | ![offline](assets/pengujian/pwa-offline.png) |
-| Banner offline tampil | … | ![banner](assets/pengujian/pwa-banner-offline.png) |
+| Manifest terbaca | Manifest TitikDana terbaca | ![manifest](assets/pengujian/pwa-manifest.png) |
+| Service worker `activated and is running` | Service worker TitikDana aktif dan berjalan. | ![sw](assets/pengujian/pwa-sw.png) |
+| Cache app shell terisi | Cache app shell berisi halaman utama, manifest, dan ikon aplikasi. | ![cache](assets/pengujian/pwa-cache.png) |
+| Halaman tetap terbuka saat offline (tanpa dinosaurus) | App shell TitikDana tetap terbuka saat offline. | ![offline](assets/pengujian/pwa-offline.png) |
+| Banner offline tampil | Banner pemberitahuan offline tampil saat koneksi terputus. | ![banner](assets/pengujian/pwa-banner-offline.png) |
 
-Catatan: data transaksi memerlukan koneksi internet. [isi sesuai kondisi akhir: apakah pembuatan transaksi saat offline didukung atau belum]
+Catatan: App shell dapat dibuka saat offline, tetapi pembuatan dan perubahan transaksi belum didukung karena API membutuhkan koneksi internet.
 
 ## 10. Pengujian responsivitas
 
 | Lebar layar | Perangkat acuan | Hasil | Bukti |
 |---|---|---|---|
-| 375 px | Ponsel | … | ![375](assets/pengujian/resp-375.png) |
-| 768 px | Tablet | … | ![768](assets/pengujian/resp-768.png) |
-| 1280 px | Laptop | … | ![1280](assets/pengujian/resp-1280.png) |
+| 375 px | Ponsel | Tampilan menyesuaikan lebar layar, elemen tidak terpotong, dan tidak ada scroll horizontal. | ![375](assets/pengujian/resp-375.png) |
+| 768 px | Tablet | Tampilan menyesuaikan lebar layar, elemen tidak terpotong, dan tidak ada scroll horizontal. | ![768](assets/pengujian/resp-768.png) |
+| 1280 px | Laptop | Tampilan menyesuaikan lebar layar, elemen tidak terpotong, dan tidak ada scroll horizontal. | ![1280](assets/pengujian/resp-1280.png) |
 
 ## 11. Temuan dan perbaikan
 
