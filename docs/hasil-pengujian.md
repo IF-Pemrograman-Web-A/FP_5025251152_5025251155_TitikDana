@@ -3,31 +3,25 @@
 Dokumen ini berisi hasil pengujian fungsional, API, keamanan, performa, aksesibilitas, PWA, dan responsivitas.
 Semua bukti (screenshot) disimpan di folder [`docs/assets/pengujian/`](assets/pengujian/).
 
-> Cara pakai template: isi kolom **Hasil aktual** dan **Status** (✅ lulus / ❌ gagal), lalu simpan screenshot
-> dengan **nama file persis seperti di kolom Bukti**. Teks bertanda `…` atau `[isi]` wajib diganti.
-> Skrip pengujian otomatis ada di folder [`tests/`](../tests/backend/README.md); dokumen ini hanya memuat hasilnya.
-
 ## 1. Ringkasan
 
-| No | Jenis pengujian | Alat | Hasil | Bagian |
-|---|---|---|---|---|
-| 1 | Otomatis backend | Python (3 skrip) | … dari 201 pemeriksaan lulus | [3](#3-pengujian-otomatis-backend) |
-| 2 | API per endpoint | Postman | … dari … skenario lulus | [4](#4-pengujian-api-postman) |
-| 3 | Fungsional (UI) | Manual di browser | … dari … skenario lulus | [5](#5-pengujian-fungsional-manual) |
-| 4 | Keamanan dan isolasi data | Postman + browser | … dari … skenario lulus | [6](#6-pengujian-keamanan-dan-isolasi-data) |
-| 5 | Performa | DevTools Network, Lighthouse | Lihat tabel | [7](#7-pengujian-performa) |
-| 6 | Aksesibilitas | Lighthouse, keyboard | Skor A11y: … | [8](#8-pengujian-aksesibilitas) |
-| 7 | PWA dan offline | DevTools Application | Lihat tabel | [9](#9-pengujian-pwa-dan-offline) |
-| 8 | Responsivitas | DevTools device toolbar | Lihat tabel | [10](#10-pengujian-responsivitas) |
+| No | Jenis pengujian | Alat | Bagian |
+|---|---|---|---|
+| 1 | Otomatis backend | Python (3 skrip) | [3](#3-pengujian-otomatis-backend) |
+| 2 | API per endpoint | Postman | [4](#4-pengujian-api-postman) |
+| 3 | Fungsional (UI) | Manual di browser | [5](#5-pengujian-fungsional-manual) |
+| 4 | Keamanan dan isolasi data | Postman + browser | [6](#6-pengujian-keamanan-dan-isolasi-data) |
+| 5 | Performa | DevTools Network, Lighthouse | [7](#7-pengujian-performa) |
+| 6 | Aksesibilitas | Lighthouse, keyboard | [8](#8-pengujian-aksesibilitas) |
+| 7 | PWA dan offline | DevTools Application | [9](#9-pengujian-pwa-dan-offline) |
+| 8 | Responsivitas | DevTools device toolbar | [10](#10-pengujian-responsivitas) |
 
 ## 2. Lingkungan pengujian
 
 | Item | Nilai |
 |---|---|
-| Tanggal pengujian | [isi] Desember 2026 |
-| Penguji | [isi] |
 | URL production | https://titikdana-production.up.railway.app |
-| Browser | [isi, contoh: Chrome 1xx, Windows 11] |
+| Browser | Chrome Windows 11 |
 | Backend | PHP 8.3, MySQL (Railway, region Southeast Asia) |
 | Frontend | React + Vite, di-build dan disajikan satu origin dengan API |
 | Pengujian otomatis | Lokal (MySQL/MariaDB lokal, Google tiruan) |
@@ -130,46 +124,40 @@ Dijalankan di URL production dengan akun Google yang terdaftar sebagai penguji.
 | S-02 | Akun kedua membuka struk milik akun pertama (`/api/transactions/{id}/receipt`) | 404 | Akun kedua tidak dapat membuka foto struk milik akun pertama, server mengembalikan 404. | Lulus | ![S-02](assets/pengujian/s-struk-orang-lain.png) |
 | S-03 | Akun kedua mengubah atau menghapus transaksi akun pertama | 404 | Akun kedua tidak dapat menghapus transaksi milik akun pertama; server mengembalikan 404. | Lulus | ![S-03](assets/pengujian/s-ubah-orang-lain.png) |
 | S-04 | Akses endpoint tanpa login | 401 | Endpoint /api/me menolak akses tanpa login dengan status 401. | Lulus | ![S-04](assets/pengujian/s-postman-neg-401.png) |
-| S-05 | Cookie sesi | `HttpOnly`, `Secure`, `SameSite=Lax` | cCokie menunjukkan HttpOnly, Secure, dan SameSite=Lax | Lulus | ![S-05](assets/pengujian/s-cookie.png) |
+| S-05 | Cookie sesi | `HttpOnly`, `Secure`, `SameSite=Lax` | Cokie menunjukkan HttpOnly, Secure, dan SameSite=Lax | Lulus | ![S-05](assets/pengujian/s-cookie.png) |
 
 ## 7. Pengujian performa
 
 ### 7.1 Waktu respons API: sebelum dan sesudah memindahkan database
 
-Pada awal deployment, database berada di **EU West (Amsterdam)** sedangkan aplikasi di **Southeast Asia (Singapore)**.
-Setiap query menempuh jarak antar-benua. Database lalu dipindahkan ke **Southeast Asia (Singapore)**.
-Pengukuran: DevTools → Network, *Disable cache*, kolom **Waiting for server response**.
+Pada awal deployment, database berada di EU West (Amsterdam) sedangkan aplikasi di Southeast Asia (Singapore). Setiap query menempuh jarak antar-benua. Database lalu dipindahkan ke Southeast Asia (Singapore). Pengukuran: DevTools → Network, Disable cache, tab Timing → Waiting for server response.
 
-| Request | Sebelum (database EU) | Sesudah (database Singapore) |
-|---|---|---|
-| `POST /api/auth/google` (login) | 1,92 s | … |
-| `GET /api/summary` | 1,66 s | … |
-| `GET /api/wallets` | 2,82 s | … |
-| `GET /api/transactions?limit=5&page=1` | 4,45 s | … |
-| `POST /api/transactions` (tambah) | … | … |
-| Total muat halaman (Finish) | 11,80 s | … |
+| Request | Sebelum (database EU) | Sesudah (database Singapore) | Selisih / Penurunan |
+|---|---:|---:|---:|
+| `POST /api/auth/google` (login) | 1,92 s | 74,51 ms (0,075 s) | -1,85 s (~96,1%) |
+| `GET /api/summary` | 1,66 s | 43,88 ms (0,044 s) | -1,62 s (~97,4%) |
+| `GET /api/wallets` | 2,82 s | 54,18 ms (0,054 s) | -2,77 s (~98,1%) |
+| `GET /api/transactions?limit=5&page=1` | 4,45 s | 74,34 ms (0,074 s) | -4,38 s (~98,3%) |
+| `POST /api/transactions` (tambah) | 7,3 s | 79,25 ms (0,079 s) | -7,22 s (~98,9%) |
 
-| Bukti sebelum | Bukti sesudah |
-|---|---|
-| ![sebelum](assets/pengujian/perf-network-sebelum.png) | ![sesudah](assets/pengujian/perf-network-sesudah.png) |
 
-Analisis: [isi, contoh: waktu habis di "Waiting for server response", sedangkan file statis hanya 40 sampai 90 ms.
-Penyebabnya jarak antara aplikasi dan database. Setelah region disamakan, waktu respons turun dari … menjadi ….]
+Analisis: Waktu respons pada pengukuran awal didominasi oleh fase Waiting for server response (TTFB) akibat latensi lintas region ketika aplikasi di Southeast Asia (Singapore) mengakses database di EU West (Amsterdam), sementara aset statis sudah berada di kisaran 39-69 ms. Setelah database dipindahkan ke Southeast Asia (Singapore), waktu respons turun signifikan: POST /api/auth/google dari 1,92 s menjadi 74,51 ms (sekitar 96,1%), GET /api/summary dari 1,66 s menjadi 43,88 ms (sekitar 97,4%), GET /api/wallets dari 2,82 s menjadi 54,18 ms (sekitar 98,1%), GET /api/transactions?limit=5&page=1 dari 4,45 s menjadi 74,34 ms (sekitar 98,3%), dan POST /api/transactions dari 7,3 s menjadi 79,25 ms (sekitar 98,9%). Untuk Total muat halaman (Finish), angka 11,80 s pada kondisi awal masih perlu diukur ulang tanpa Keep log agar perbandingan cold load setara.
 
 ### 7.2 Lighthouse (Performance)
 
 | Mode | Skor Performance | First Contentful Paint | Largest Contentful Paint | Bukti |
 |---|---|---|---|---|
-| Desktop | … | … | … | ![desktop](assets/pengujian/perf-lighthouse-desktop.png) |
-| Mobile | … | … | … | ![mobile](assets/pengujian/perf-lighthouse-mobile.png) |
+| Desktop | 96 | 0.5s | 1.0s | ![desktop](assets/pengujian/perf-lighthouse-desktop.png) |
+| Mobile | 78 | 1.6s | 5.4s | ![mobile](assets/pengujian/perf-lighthouse-mobile.png) |
 
 ## 8. Pengujian aksesibilitas
 
 | Pengujian | Cara | Hasil | Bukti |
 |---|---|---|---|
-| Lighthouse Accessibility (target ≥ 90) | DevTools → Lighthouse → Accessibility, mode Snapshot setelah login | Skor … | ![a11y](assets/pengujian/a11y-lighthouse.png) |
-| Navigasi keyboard | Tekan Tab di tiap halaman; semua fitur terjangkau dan fokus terlihat | … | ![keyboard](assets/pengujian/a11y-keyboard.png) |
-| Label dan teks alternatif | Semua input berlabel, semua gambar punya `alt` | … | |
+| Lighthouse Accessibility | DevTools → Lighthouse → Accessibility, mode Snapshot setelah login | Skor 95 (16/17 audit lulus) | ![a11y](assets/pengujian/a11y-lighthouse.png) |
+| Navigasi keyboard | Tekan Tab di tiap halaman; semua fitur terjangkau dan fokus terlihat | Lulus | ![keyboard](assets/pengujian/a11y-keyboard.png) |
+| Label dan teks alternatif | Semua input berlabel, semua gambar punya `alt` | Lulus | ![label](assets/pengujian/a11y-label.png) |
+
 
 ## 9. Pengujian PWA dan offline
 
@@ -191,14 +179,7 @@ Catatan: App shell dapat dibuka saat offline, tetapi pembuatan dan perubahan tra
 | 768 px | Tablet | Tampilan menyesuaikan lebar layar, elemen tidak terpotong, dan tidak ada scroll horizontal. | ![768](assets/pengujian/resp-768.png) |
 | 1280 px | Laptop | Tampilan menyesuaikan lebar layar, elemen tidak terpotong, dan tidak ada scroll horizontal. | ![1280](assets/pengujian/resp-1280.png) |
 
-## 11. Temuan dan perbaikan
 
-| No | Temuan | Penyebab | Perbaikan | Hasil |
-|---|---|---|---|---|
-| 1 | Respons API lambat (1 sampai 4 detik) | Database di region EU, aplikasi di Singapore | Memindahkan region database ke Southeast Asia | … |
-| 2 | [isi temuan lain] | … | … | … |
+## 11. Kesimpulan
 
-## 12. Kesimpulan
-
-[isi 3 sampai 5 kalimat: berapa persen pengujian lulus, fitur wajib yang terpenuhi, dan keterbatasan yang masih ada]
-
+Secara keseluruhan, pengujian TitikDana menunjukkan hasil yang sangat baik dengan seluruh skenario terukur yang tercatat lulus, meliputi 201 dari 201 pemeriksaan otomatis backend (100%), 19 dari 19 endpoint Postman ditambah 7 skenario negatif, 13 dari 13 skenario fungsional manual, serta 5 dari 5 pengujian keamanan dan isolasi data. Fitur wajib seperti autentikasi Google, CRUD kantong, kategori, dan transaksi, ringkasan saldo, grafik laporan, filter, serta unggah struk telah terpenuhi, dan penyamaan region database ke Singapore menurunkan latensi API secara drastis sekitar 96,1% hingga 98,9%. Pengujian Lighthouse mencatat skor Performance 96 pada Desktop dan 78 pada Mobile serta Accessibility 95 (16/17 audit lulus), sementara navigasi keyboard dan aspek PWA (manifest, service worker, cache, banner offline) serta responsivitas di 375 px, 768 px, dan 1280 px berjalan sesuai harapan. Keterbatasan yang masih ada meliputi belum tersedianya antrean sinkronisasi transaksi offline (IndexedDB), belum terukurnya ulang cold load Finish secara setara, serta catatan kecil aksesibilitas seperti atribut bahasa dokumen yang masih en dan beberapa label tanpa htmlFor.
