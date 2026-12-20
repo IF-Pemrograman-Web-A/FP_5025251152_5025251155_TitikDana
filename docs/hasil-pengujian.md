@@ -59,49 +59,48 @@ Jangan jalankan skrip ini terhadap database production.
 
 | Skrip | Cakupan | Jumlah pemeriksaan | Lulus | Gagal | Bukti |
 |---|---|---|---|---|---|
-| `test_summary.py` | `/api/summary` | 54 | … | … | ![summary](assets/pengujian/test.png) |
-| `test_wallets.py` | `/api/wallets`, Kantong Utama | 54 | … | … | ![wallets](assets/pengujian/otomatis-wallets.png) |
-| `test_transactions.py` | `/api/transactions`, struk | 93 | … | … | ![transactions](assets/pengujian/otomatis-transactions.png) |
-| **Total** | | **201** | … | … | |
-
+| `test_summary.py` | `/api/summary` | 54 | 54 | 0 | ![summary](assets/pengujian/test.png) |
+| `test_wallets.py` | `/api/wallets`, Kantong Utama | 54 | 54 | 0 | ![wallets](assets/pengujian/otomatis-wallets.png) |
+| `test_transactions.py` | `/api/transactions`, struk | 93 | 93 | 0 | ![transactions](assets/pengujian/otomatis-transactions.png) |
+| **Total** | | **201** | 201 | 0 | |
 ## 4. Pengujian API (Postman)
 
-Base URL: `https://titikdana-production.up.railway.app`. Login memakai token Google, jadi request memakai cookie sesi
-`titikdana_session` yang disalin dari browser setelah login.
+Base URL: `https://titikdana-production.up.railway.app`. Login memakai token Google, jadi request memakai cookie sesi `titikdana_session` yang disalin dari browser setelah login.
 
 | ID | Endpoint | Skenario | Diharapkan | Hasil aktual | Status | Bukti |
 |---|---|---|---|---|---|---|
-| A-01 | `GET /api/health` | Cek server dan database | 200, `status: ok` | … | … | ![A-01](assets/pengujian/postman-health.png) |
-| A-02 | `GET /api/me` | Dengan cookie sesi | 200, data akun | … | … | ![A-02](assets/pengujian/postman-me.png) |
-| A-03 | `GET /api/wallets` | Daftar kantong | 200, ada Kantong Utama | … | … | ![A-03](assets/pengujian/postman-wallets-get.png) |
-| A-04 | `POST /api/wallets` | Buat kantong bank, saldo awal 50000 | 201, saldo awal terambil dari Kantong Utama | … | … | ![A-04](assets/pengujian/postman-wallets-post.png) |
-| A-05 | `PUT /api/wallets/{id}` | Ubah nama kantong | 200, nama berubah | … | … | ![A-05](assets/pengujian/postman-wallets-put.png) |
-| A-06 | `DELETE /api/wallets/{id}` | Hapus kantong | 200, sisa saldo pindah ke Kantong Utama | … | … | ![A-06](assets/pengujian/postman-wallets-delete.png) |
-| A-07 | `GET /api/categories` | Daftar kategori per jenis | 200, kategori default tersedia | … | … | ![A-07](assets/pengujian/postman-categories-get.png) |
-| A-08 | `POST /api/categories` | Tambah kategori | 201 | … | … | ![A-08](assets/pengujian/postman-categories-post.png) |
-| A-09 | `PUT /api/categories/{id}` | Ubah nama kategori | 200 | … | … | ![A-09](assets/pengujian/postman-categories-put.png) |
-| A-10 | `DELETE /api/categories/{id}` | Hapus kategori yang belum dipakai | 200 | … | … | ![A-10](assets/pengujian/postman-categories-delete.png) |
-| A-11 | `POST /api/transactions` | Pemasukan | 201, saldo Kantong Utama bertambah | … | … | ![A-11](assets/pengujian/postman-tx-income.png) |
-| A-12 | `POST /api/transactions` | Pengeluaran | 201, saldo kantong berkurang | … | … | ![A-12](assets/pengujian/postman-tx-expense.png) |
-| A-13 | `POST /api/transactions` | Transfer antar kantong | 201, total saldo tetap | … | … | ![A-13](assets/pengujian/postman-tx-transfer.png) |
-| A-14 | `POST /api/transactions` | Pengeluaran dengan foto struk (form-data) | 201, `has_receipt: true` | … | … | ![A-14](assets/pengujian/postman-tx-receipt.png) |
-| A-15 | `GET /api/transactions/{id}/receipt` | Ambil foto struk | 200, gambar | … | … | ![A-15](assets/pengujian/postman-receipt-get.png) |
-| A-16 | `GET /api/transactions` | Filter `wallet_id`, `date_from`, `date_to`, `limit` | 200, hanya data yang cocok | … | … | ![A-16](assets/pengujian/postman-tx-list.png) |
-| A-17 | `PUT /api/transactions/{id}` | Ubah nominal dan catatan | 200, saldo menyesuaikan | … | … | ![A-17](assets/pengujian/postman-tx-put.png) |
-| A-18 | `DELETE /api/transactions/{id}` | Hapus transaksi | 200, saldo kembali | … | … | ![A-18](assets/pengujian/postman-tx-delete.png) |
-| A-19 | `GET /api/summary` | Ringkasan dengan `include=charts&group_by=month` | 200, total dan grafik | … | … | ![A-19](assets/pengujian/postman-summary.png) |
+| A-01 | `GET /api/health` | Cek server dan database | 200, `status: ok` | 200, `status: ok` | Lulus | ![A-01](assets/pengujian/postman-health.png) |
+| A-02 | `GET /api/me` | Dengan cookie sesi | 200, data akun | 200, data akun sesuai sesi | Lulus | ![A-02](assets/pengujian/postman-me.png) |
+| A-03 | `GET /api/wallets` | Daftar kantong | 200, ada Kantong Utama | 200, daftar kantong tampil termasuk Kantong Utama | Lulus | ![A-03](assets/pengujian/postman-wallets-get.png) |
+| A-04 | `POST /api/wallets` | Buat kantong bank, saldo awal 50000 | 201, saldo awal terambil dari Kantong Utama | 201, kantong dibuat dan saldo awal terambil dari Kantong Utama | Lulus | ![A-04](assets/pengujian/postman-wallets-post.png) |
+| A-05 | `PUT /api/wallets/{id}` | Ubah nama kantong | 200, nama berubah | 200, nama kantong berhasil diperbarui | Lulus | ![A-05](assets/pengujian/postman-wallets-put.png) |
+| A-06 | `DELETE /api/wallets/{id}` | Hapus kantong | 200, sisa saldo pindah ke Kantong Utama | 200, kantong terhapus dan sisa saldo pindah ke Kantong Utama | Lulus | ![A-06](assets/pengujian/postman-wallets-delete.png) |
+| A-07 | `GET /api/categories` | Daftar kategori per jenis | 200, kategori default tersedia | 200, kategori default tersedia sesuai jenis | Lulus | ![A-07](assets/pengujian/postman-categories-get.png) |
+| A-08 | `POST /api/categories` | Tambah kategori | 201 | 201, kategori baru tersimpan | Lulus | ![A-08](assets/pengujian/postman-categories-post.png) |
+| A-09 | `PUT /api/categories/{id}` | Ubah nama kategori | 200 | 200, nama kategori berhasil diubah | Lulus | ![A-09](assets/pengujian/postman-categories-put.png) |
+| A-10 | `DELETE /api/categories/{id}` | Hapus kategori yang belum dipakai | 200 | 200, kategori berhasil dihapus | Lulus | ![A-10](assets/pengujian/postman-categories-delete.png) |
+| A-11 | `POST /api/transactions` | Pemasukan | 201, saldo Kantong Utama bertambah | 201, pemasukan tercatat dan saldo Kantong Utama bertambah | Lulus | ![A-11](assets/pengujian/postman-tx-income.png) |
+| A-12 | `POST /api/transactions` | Pengeluaran | 201, saldo kantong berkurang | 201, pengeluaran tercatat dan saldo kantong berkurang | Lulus | ![A-12](assets/pengujian/postman-tx-expense.png) |
+| A-13 | `POST /api/transactions` | Transfer antar kantong | 201, total saldo tetap | 201, transfer berhasil dan total saldo tetap | Lulus | ![A-13](assets/pengujian/postman-tx-transfer.png) |
+| A-14 | `POST /api/transactions` | Pengeluaran dengan foto struk (form-data) | 201, `has_receipt: true` | 201, transaksi tersimpan dengan `has_receipt: true` | Lulus | ![A-14](assets/pengujian/postman-tx-receipt.png) |
+| A-15 | `GET /api/transactions/{id}/receipt` | Ambil foto struk | 200, gambar | 200, file gambar struk terkirim | Lulus | ![A-15](assets/pengujian/postman-receipt-get.png) |
+| A-16 | `GET /api/transactions` | Filter `wallet_id`, `date_from`, `date_to`, `limit` | 200, hanya data yang cocok | 200, transaksi terfilter sesuai parameter | Lulus | ![A-16](assets/pengujian/postman-tx-list.png) |
+| A-17 | `PUT /api/transactions/{id}` | Ubah nominal dan catatan | 200, saldo menyesuaikan | 200, nominal/catatan berubah dan saldo menyesuaikan | Lulus | ![A-17](assets/pengujian/postman-tx-put.png) |
+| A-18 | `DELETE /api/transactions/{id}` | Hapus transaksi | 200, saldo kembali | 200, transaksi terhapus dan saldo kembali | Lulus | ![A-18](assets/pengujian/postman-tx-delete.png) |
+| A-19 | `GET /api/summary` | Ringkasan dengan `include=charts&group_by=month` | 200, total dan grafik | 200, data ringkasan dan grafik tampil | Lulus | ![A-19](assets/pengujian/postman-summary.png) |
 
 ### Skenario gagal (negatif)
 
 | ID | Skenario | Diharapkan | Hasil aktual | Status | Bukti |
 |---|---|---|---|---|---|
-| N-01 | `GET /api/wallets` tanpa cookie | 401 | … | … | ![N-01](assets/pengujian/postman-neg-401.png) |
-| N-02 | Pengeluaran melebihi saldo | Ditolak (validasi), saldo tidak berubah | … | … | ![N-02](assets/pengujian/postman-neg-saldo.png) |
-| N-03 | Nominal 0 atau negatif | 422 | … | … | ![N-03](assets/pengujian/postman-neg-nominal.png) |
-| N-04 | Transfer ke kantong yang sama | Ditolak | … | … | ![N-04](assets/pengujian/postman-neg-transfer.png) |
-| N-05 | Hapus kategori yang sudah dipakai transaksi | Ditolak | … | … | ![N-05](assets/pengujian/postman-neg-kategori.png) |
-| N-06 | Upload file palsu (`.php` diganti nama `.jpg`) | Ditolak | … | … | ![N-06](assets/pengujian/postman-neg-file.png) |
-| N-07 | Ubah jenis transaksi (income jadi expense) | Ditolak: jenis tidak dapat diubah | … | … | ![N-07](assets/pengujian/postman-neg-jenis.png) |
+| N-01 | `GET /api/wallets` tanpa cookie | 401 | 401, akses ditolak karena belum login | Lulus | ![N-01](assets/pengujian/postman-neg-401.png) |
+| N-02 | Pengeluaran melebihi saldo | Ditolak (validasi), saldo tidak berubah | Ditolak, saldo kantong tidak berubah | Lulus | ![N-02](assets/pengujian/postman-neg-saldo.png) |
+| N-03 | Nominal 0 atau negatif | 422 | 422, gagal validasi nominal | Lulus | ![N-03](assets/pengujian/postman-neg-nominal.png) |
+| N-04 | Transfer ke kantong yang sama | Ditolak | Ditolak, transfer ke kantong yang sama tidak diizinkan | Lulus | ![N-04](assets/pengujian/postman-neg-transfer-sama.png) |
+| N-05 | Hapus kategori yang sudah dipakai transaksi | Ditolak | Ditolak, kategori terpakai tidak dapat dihapus | Lulus | ![N-05](assets/pengujian/postman-neg-kategori-terpakai.png) |
+| N-06 | Upload file palsu (`.php` diganti nama `.jpg`) | Ditolak | Ditolak, validasi MIME/konten file gagal | Lulus | ![N-06](assets/pengujian/postman-neg-file-palsu.png) |
+| N-07 | Ubah jenis transaksi (`income` jadi `expense`) | Ditolak: jenis tidak dapat diubah | Ditolak, jenis transaksi tidak dapat diubah | Lulus | ![N-07](assets/pengujian/postman-neg-ubah-jenis.png) |
+
 
 ## 5. Pengujian fungsional manual
 
