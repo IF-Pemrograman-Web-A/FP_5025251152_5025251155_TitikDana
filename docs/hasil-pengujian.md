@@ -109,30 +109,30 @@ Dijalankan di URL production dengan akun Google yang terdaftar sebagai penguji.
 
 | ID | Fitur | Langkah | Diharapkan | Hasil aktual | Status | Bukti |
 |---|---|---|---|---|---|---|
-| F-01 | Login Google | Klik tombol Google, pilih akun | Masuk Beranda | … | … | ![F-01](assets/pengujian/f-login.png) |
-| F-02 | Sesi tetap saat refresh | Tekan F5 setelah login | Tetap login | … | … | ![F-02](assets/pengujian/f-refresh-sesi.png) |
-| F-03 | Kartu ringkasan | Buka Beranda | Total saldo, pemasukan, pengeluaran sesuai data | … | … | ![F-03](assets/pengujian/f-beranda.png) |
-| F-04 | CRUD kantong | Tambah, ubah, hapus kantong | Daftar dan saldo benar | … | … | ![F-04](assets/pengujian/f-kantong.png) |
-| F-05 | CRUD kategori | Tambah, ubah, hapus kategori | Daftar benar; kategori terpakai tidak bisa dihapus | … | … | ![F-05](assets/pengujian/f-kategori.png) |
-| F-06 | Tambah pemasukan | Isi form pemasukan | Saldo Kantong Utama bertambah | … | … | ![F-06](assets/pengujian/f-pemasukan.png) |
-| F-07 | Tambah pengeluaran | Isi form pengeluaran | Saldo kantong berkurang | … | … | ![F-07](assets/pengujian/f-pengeluaran.png) |
-| F-08 | Transfer | Pindahkan dana antar kantong | Total saldo tidak berubah | … | … | ![F-08](assets/pengujian/f-transfer.png) |
-| F-09 | Saldo tidak cukup | Pengeluaran melebihi saldo | Pesan error tampil, data tidak tersimpan | … | … | ![F-09](assets/pengujian/f-saldo-kurang.png) |
-| F-10 | Foto struk | Unggah dan buka foto struk | Foto tampil di detail transaksi | … | … | ![F-10](assets/pengujian/f-struk.png) |
-| F-11 | Ubah dan hapus transaksi | Ubah nominal, lalu hapus transaksi | Saldo dan laporan menyesuaikan | … | … | ![F-11](assets/pengujian/f-ubah-hapus.png) |
-| F-12 | Filter laporan | Filter kantong dan rentang tanggal | Daftar, total, dan grafik ikut berubah | … | … | ![F-12](assets/pengujian/f-laporan-filter.png) |
-| F-13 | Grafik per kategori | Buka Laporan | Pie chart pengeluaran dan pemasukan benar | … | … | ![F-13](assets/pengujian/f-grafik.png) |
-| F-14 | Logout | Keluar dari Profil | Kembali ke halaman login | … | … | ![F-14](assets/pengujian/f-logout.png) |
+| F-01 | Login Google | Klik tombol Google, pilih akun | Masuk Beranda | Login berhasil dan masuk ke Beranda | Lulus | ![F-01](assets/pengujian/f-login.png) |
+| F-02 | Sesi tetap saat refresh | Tekan F5 setelah login | Tetap login | Setelah refresh, akun tetap login dan Beranda tampil | Lulus | ![F-02](assets/pengujian/f-refresh-sesi.png) |
+| F-03 | Kartu ringkasan | Buka Beranda | Total saldo, pemasukan, pengeluaran sesuai data | Summary card sesuai dengan kondisi aktual pengeluaran dan pemasukan | Lulus | ![F-03](assets/pengujian/f-beranda.png) |
+| F-04 | CRUD kantong | Tambah, ubah, hapus kantong | Daftar dan saldo benar | Kantong berhasil ditambah, namanya berhasil diubah, lalu kantong uji berhasil dihapus, daftar dan saldo total juga tampil benar | Lulus | ![F-04](assets/pengujian/f-kantong.png) |
+| F-05 | CRUD kategori | Tambah, ubah, hapus kategori | Daftar benar; kategori terpakai tidak bisa dihapus | Kategori uji berhasil ditambahkan, diubah, dan dihapus, daftar kategori tampil sesuai perubahan. | Lulus | ![F-05](assets/pengujian/f-kategori.png) |
+| F-06 | Tambah pemasukan | Isi form pemasukan | Saldo Kantong Utama bertambah | Pemasukan berhasil ditambahkan dan saldo kantong bertambah sesuai nominal | Lulus | ![F-06](assets/pengujian/f-pemasukan.png) |
+| F-07 | Tambah pengeluaran | Isi form pengeluaran | Saldo kantong berkurang | Pengeluaran berhasil ditambahkan dan saldo kantong berkurang sesuai nominal | Lulus | ![F-07](assets/pengujian/f-pengeluaran.png) |
+| F-08 | Transfer | Pindahkan dana antar kantong | Total saldo tidak berubah | Transfer berhasil, saldo kantong asal dan tujuan berubah sesuai nominal, sedangkan total saldo tetap. | Lulus | ![F-08](assets/pengujian/f-transfer.png) |
+| F-09 | Saldo tidak cukup | Pengeluaran melebihi saldo | Pesan error tampil, data tidak tersimpan | Pengeluaran melebihi saldo ditolak, pesan error tampil, transaksi tidak tersimpan, dan saldo tetap. | Lulus | ![F-09](assets/pengujian/f-saldo-kurang.png) |
+| F-10 | Foto struk | Unggah dan buka foto struk | Foto tampil di detail transaksi | Transaksi berhasil disimpan dan foto struk tampil di detail. | Lulus | ![F-10](assets/pengujian/f-struk.png) |
+| F-11 | Ubah dan hapus transaksi | Ubah nominal, lalu hapus transaksi | Saldo dan laporan menyesuaikan | Nominal transaksi berhasil diubah dan transaksi berhasil dihapus, saldo menyesuaikan setelah setiap perubahan. | Lulus | ![F-11](assets/pengujian/f-ubah-hapus.png) |
+| F-12 | Filter laporan | Filter kantong dan rentang tanggal | Daftar, total, dan grafik ikut berubah | Filter kantong dan tanggal mengubah daftar serta total laporan sesuai transaksi. | Lulus | ![F-12](assets/pengujian/f-laporan-filter.png) |
+| F-13 | Grafik per kategori | Buka Laporan | Pie chart pengeluaran dan pemasukan benar | Filter mengubah daftar transaksi, tetapi grafik belum berubah sesuai filter. | Gagal | ![F-13](assets/pengujian/f-grafik.png) |
+| F-14 | Logout | Keluar dari Profil | Kembali ke halaman login | Logout berhasil dan halaman Beranda meminta login kembali. | Lulus | ![F-14](assets/pengujian/f-logout.png) |
 
 ## 6. Pengujian keamanan dan isolasi data
 
 | ID | Skenario | Diharapkan | Hasil aktual | Status | Bukti |
 |---|---|---|---|---|---|
-| S-01 | Login dengan akun Google kedua | Data akun pertama tidak terlihat | … | … | ![S-01](assets/pengujian/s-akun-kedua.png) |
-| S-02 | Akun kedua membuka struk milik akun pertama (`/api/transactions/{id}/receipt`) | 404 | … | … | ![S-02](assets/pengujian/s-struk-orang-lain.png) |
-| S-03 | Akun kedua mengubah atau menghapus transaksi akun pertama | 404 | … | … | ![S-03](assets/pengujian/s-ubah-orang-lain.png) |
-| S-04 | Akses endpoint tanpa login | 401 | … | … | ![S-04](assets/pengujian/postman-neg-401.png) |
-| S-05 | Cookie sesi | `HttpOnly`, `Secure`, `SameSite=Lax` | … | … | ![S-05](assets/pengujian/s-cookie.png) |
+| S-01 | Login dengan akun Google kedua | Data akun pertama tidak terlihat | Akun kedua hanya menampilkan data miliknya sendiri, data akun pertama tidak terlihat. | Lulus | ![S-01](assets/pengujian/s-akun-kedua.png) |
+| S-02 | Akun kedua membuka struk milik akun pertama (`/api/transactions/{id}/receipt`) | 404 | Akun kedua tidak dapat membuka foto struk milik akun pertama, server mengembalikan 404. | Lulus | ![S-02](assets/pengujian/s-struk-orang-lain.png) |
+| S-03 | Akun kedua mengubah atau menghapus transaksi akun pertama | 404 | Akun kedua tidak dapat menghapus transaksi milik akun pertama; server mengembalikan 404. | Lulus | ![S-03](assets/pengujian/s-ubah-orang-lain.png) |
+| S-04 | Akses endpoint tanpa login | 401 | Endpoint /api/me menolak akses tanpa login dengan status 401. | Lulus | ![S-04](assets/pengujian/s-postman-neg-401.png) |
+| S-05 | Cookie sesi | `HttpOnly`, `Secure`, `SameSite=Lax` | cCokie menunjukkan HttpOnly, Secure, dan SameSite=Lax | Lulus | ![S-05](assets/pengujian/s-cookie.png) |
 
 ## 7. Pengujian performa
 
