@@ -241,6 +241,9 @@ Daftar endpoint berikut sudah diringkas hanya untuk kebutuhan fitur wajib:
 
 [Video demo TitikDana](https://drive.google.com/drive/folders/1IXjoLkCxn83aGCTkjt3ilKEftzfagfOy?usp=sharing)
 
+## Hasil Pengujian
+[Hasil pengujian ada pada docs](docs/hasil-pengujian.md)
+
 ## Laporan
 [Laporan PDF](docs/TitikDana_Laporan%20Final%20Project%20Pemrograman%20Web.pdf)
 
