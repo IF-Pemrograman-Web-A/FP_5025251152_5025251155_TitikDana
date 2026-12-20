@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Login from "./login.jsx";
 import WalletsPage from "./kantong.jsx";
 import Laporan from "./laporan.jsx";
+import KategoriPage from "./kategori.jsx";
 import ProfilePage from "./profile.jsx";
 import { apiRequest } from "./api.js";
 
@@ -66,7 +67,7 @@ function formatWalletFromApi(wallet) {
   };
 }
 
-const menuItems = ["Beranda", "Kantong", "Laporan", "Profil"];
+const menuItems = ["Beranda", "Kantong", "Kategori", "Laporan", "Profil"];
 
 function App() {
   const [activeMenu, setActiveMenu] = useState("Beranda");
@@ -540,6 +541,8 @@ async function handleDeleteWallet(walletId) {
   onUpdateWallet={handleUpdateWallet}
   onDeleteWallet={handleDeleteWallet}
   />
+) : activeMenu === "Kategori" ? (
+  <KategoriPage />
 ) : activeMenu === "Laporan" ? (
   <Laporan />
 ) : activeMenu === "Profil" ? (

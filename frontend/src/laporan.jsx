@@ -60,6 +60,12 @@ function formatTransactionFromApi(item) {
         id: item.id,
         hasReceipt: item.has_receipt,
         type: item.type,
+        walletId: item.wallet_id,
+        walletName: item.wallet_name,
+        toWalletId: item.to_wallet_id,
+        toWalletName: item.to_wallet_name,
+        toWalletName: item.to_wallet_name,
+        note: item.note || "",
         title:
         item.note?.trim() ||
         (item.type === "transfer" ? "Transfer antar kantong" : category),
@@ -110,6 +116,14 @@ function formatTransactionFromApi(item) {
 export default function Laporan() {
     const [transactions, setTransactions] = useState([]);
     const [selectedTransaction, setSelectedTransaction] = useState(null);
+    const [isEditing, setIsEditing] = useState(false);
+    const [editForm, setEditForm] = useState({
+        amount: "",
+        transaction_date: "",
+        note: "",
+    });
+    const [actionError, setActionError] = useState("");
+    const [actionLoading, setActionLoading] = useState(false);
     const [receiptUrl, setReceiptUrl] = useState("");
     const [receiptError, setReceiptError] = useState("");
     const [loading, setLoading] = useState(true);
@@ -191,6 +205,10 @@ useEffect(() => {
     const [selectedType, setSelectedType] = useState("all");
     const [selectedCategory, setSelectedCategory] =
         useState("Semua kategori");
+    // filter kantong dan rentang tanggal
+    const [selectedWallet, setSelectedWallet] = useState("all");
+    const [dateFrom, setDateFrom] = useState("");
+    const [dateTo, setDateTo] = useState("");
 
     // hanya transaksi pengeluaran
     const expenseTransactions = useMemo(
@@ -208,50 +226,72 @@ useEffect(() => {
         ),
     ];
 
-    // Filter transaksi sesuai bulan, tahun, jenis, dan kategori
-    const filteredTransactions = useMemo(() => {
-    const start = new Date(selectedYear, selectedMonth, 1);
-    const end = new Date(
-        selectedYear,
-        selectedMonth + 1,
-        0,
-        23,
-        59,
-        59,
-        999,
-    );
+    // daftar kantong untuk dropdown (diambil dari transaksi yang ada)
+    const walletOptions = useMemo(() => {
+        const wallets = new Map();
 
-    return transactions
-        .filter((transaction) => {
+        transactions.forEach((transaction) => {
+        if (transaction.walletId) {
+            wallets.set(String(transaction.walletId), transaction.walletName);
+        }
+        if (transaction.toWalletId) {
+            wallets.set(String(transaction.toWalletId), transaction.toWalletName);
+        }
+        });
+
+        return [...wallets.entries()]
+        .map(([id, name]) => ({ id, name }))
+        .sort((a, b) => a.name.localeCompare(b.name, "id"));
+    }, [transactions]);
+
+    // rentang tanggal aktif kalau salah satu atau kedua tanggal diisi dan urutannya benar
+    const rangeInvalid = dateFrom !== "" && dateTo !== "" && dateFrom > dateTo;
+    const useCustomRange = (dateFrom !== "" || dateTo !== "") && !rangeInvalid;
+
+    // cek periode (rentang tanggal atau bulan dan tahun) dan kantong
+    function matchesPeriodAndWallet(transaction) {
         if (!transaction.dateISO) return false;
 
+        if (useCustomRange) {
+        if (dateFrom && transaction.dateISO < dateFrom) return false;
+        if (dateTo && transaction.dateISO > dateTo) return false;
+        } else {
         const date = new Date(`${transaction.dateISO}T00:00:00`);
-        const matchesMonth = date >= start && date <= end;
+        if (
+            date.getMonth() !== selectedMonth ||
+            date.getFullYear() !== selectedYear
+        ) {
+            return false;
+        }
+        }
+
+        if (selectedWallet !== "all") {
+        const matchesWallet =
+            String(transaction.walletId) === selectedWallet ||
+            String(transaction.toWalletId) === selectedWallet;
+        if (!matchesWallet) return false;
+        }
+
+        return true;
+    }
+
+    // Filter transaksi sesuai periode, kantong, jenis, dan kategori
+    const filteredTransactions = transactions
+        .filter((transaction) => {
         const matchesType =
             selectedType === "all" || transaction.type === selectedType;
         const matchesCategory =
             selectedCategory === "Semua kategori" ||
             transaction.category === selectedCategory;
 
-        return matchesMonth && matchesType && matchesCategory;
+        return (
+            matchesPeriodAndWallet(transaction) && matchesType && matchesCategory
+        );
         })
         .sort((a, b) => b.dateISO.localeCompare(a.dateISO));
-    }, [transactions, selectedMonth, selectedYear, selectedType, selectedCategory]);
 
-    const now = new Date();
-    const currentMonth = selectedMonth;
-    const reportYear = selectedYear;
-    // Pengeluaran pada bulan dan tahun terpilih
-    const monthlyExpenses = expenseTransactions.filter((transaction) => {
-        if (!transaction.dateISO) return false;
-
-        const date = new Date(`${transaction.dateISO}T00:00:00`);
-
-        return (
-        date.getMonth() === currentMonth &&
-        date.getFullYear() === reportYear
-        );
-    });
+    // Pengeluaran pada periode dan kantong terpilih
+    const monthlyExpenses = expenseTransactions.filter(matchesPeriodAndWallet);
 
     // Total pengeluaran per kategori
     const monthlyTotalsByCategory = monthlyExpenses.reduce(
@@ -291,17 +331,11 @@ useEffect(() => {
         ],
     };
 
-    const monthlyIncomes = transactions.filter((transaction) => {
-        if (!transaction.dateISO) return false;
-
-        const date = new Date(`${transaction.dateISO}T00:00:00`);
-
-        return (
-            transaction.type === "income" &&
-            date.getMonth() === currentMonth &&
-            date.getFullYear() === reportYear
-        );
-        });
+    // Pemasukan pada periode dan kantong terpilih
+    const monthlyIncomes = transactions.filter(
+        (transaction) =>
+        transaction.type === "income" && matchesPeriodAndWallet(transaction),
+    );
 
         const incomeTotalsByCategory = monthlyIncomes.reduce((totals, transaction) => {
         const category = getTransactionCategory(transaction);
@@ -357,6 +391,48 @@ useEffect(() => {
         year: "numeric",
     }).format(new Date(selectedYear, selectedMonth, 1));
 
+    // Label periode untuk judul total pengeluaran
+    function formatDateLabel(iso) {
+        return new Intl.DateTimeFormat("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        }).format(new Date(`${iso}T00:00:00`));
+    }
+
+    const walletLabel =
+        selectedWallet === "all"
+        ? ""
+        : ` · ${
+            walletOptions.find((wallet) => wallet.id === selectedWallet)?.name ?? ""
+            }`;
+
+    const periodLabel = useCustomRange
+        ? dateFrom && dateTo
+        ? `${formatDateLabel(dateFrom)} – ${formatDateLabel(dateTo)}`
+        : dateFrom
+            ? `sejak ${formatDateLabel(dateFrom)}`
+            : `sampai ${formatDateLabel(dateTo)}`
+        : `bulan ${monthLabel}`;
+
+    const filterActive =
+        selectedWallet !== "all" ||
+        dateFrom !== "" ||
+        dateTo !== "" ||
+        selectedType !== "all" ||
+        selectedCategory !== "Semua kategori";
+
+    // kembalikan semua filter ke awal
+    function resetFilters() {
+        setSelectedMonth(new Date().getMonth());
+        setSelectedYear(new Date().getFullYear());
+        setSelectedType("all");
+        setSelectedCategory("Semua kategori");
+        setSelectedWallet("all");
+        setDateFrom("");
+        setDateTo("");
+    }
+
     // Daftar tahun untuk dropdown
     const optionCurrentYear = new Date().getFullYear();
     const yearsInTransactions = transactions
@@ -368,6 +444,70 @@ useEffect(() => {
         { length: optionCurrentYear - earliestYear + 1 },
         (_, index) => optionCurrentYear - index,
     );
+
+    // edit transaksi
+    async function saveTransactionEdit(event) {
+        event.preventDefault();
+
+        const amount = Number(editForm.amount);
+        if (!Number.isFinite(amount) || amount <= 0 || !editForm.transaction_date) {
+            setActionError("Isi jumlah dan tanggal transaksi dengan benar.");
+            return;
+        }
+
+        setActionLoading(true);
+        setActionError("");
+
+        try {
+            const updated = await apiRequest(
+                `/api/transactions/${selectedTransaction.id}`,
+                {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        amount,
+                        transaction_date: editForm.transaction_date,
+                        note: editForm.note.trim(),
+                    }),
+                },
+            );
+
+            const transaction = formatTransactionFromApi(updated);
+            setTransactions((current) =>
+                current.map((item) =>
+                    item.id === transaction.id ? transaction : item,
+                ),
+            );
+            setSelectedTransaction(transaction);
+            setIsEditing(false);
+        } catch (error) {
+            setActionError(error.message || "Gagal mengubah transaksi.");
+        } finally {
+            setActionLoading(false);
+        }
+    }
+
+    // hapus transaksi
+    async function deleteSelectedTransaction() {
+        if (!window.confirm("Hapus transaksi ini?")) return;
+
+        setActionLoading(true);
+        setActionError("");
+
+        try {
+            await apiRequest(`/api/transactions/${selectedTransaction.id}`, {
+                method: "DELETE",
+            });
+
+            setTransactions((current) =>
+                current.filter((item) => item.id !== selectedTransaction.id),
+            );
+            setSelectedTransaction(null);
+        } catch (error) {
+            setActionError(error.message || "Gagal menghapus transaksi.");
+        } finally {
+            setActionLoading(false);
+        }
+    }
 
     return (
         // Tampilan halaman laporan
@@ -383,7 +523,7 @@ useEffect(() => {
                 {/* Slide pengeluaran */}
                 <article className="w-full shrink-0 snap-center">
                 <p className="text-sm text-white/75">
-                    Total pengeluaran bulan {monthLabel}
+                    Total pengeluaran {periodLabel}{walletLabel}
                 </p>
                 <h2 className="mt-2 text-3xl font-bold">
                     {formatRupiah(monthlyTotal)}
@@ -396,7 +536,7 @@ useEffect(() => {
                     </div>
                     ) : (
                     <p className="py-12 text-center text-sm text-white/75">
-                        Belum ada pengeluaran bulan ini.
+                        Belum ada pengeluaran pada periode ini.
                     </p>
                     )}
                 </div>
@@ -405,7 +545,7 @@ useEffect(() => {
                 {/* Slide pemasukan */}
                 <article className="w-full shrink-0 snap-center">
                 <p className="text-sm text-white/75">
-                    Total pemasukan bulan {monthLabel}
+                    Total pemasukan {periodLabel}{walletLabel}
                 </p>
                 <h2 className="mt-2 text-3xl font-bold">
                     {formatRupiah(monthlyIncomeTotal)}
@@ -418,7 +558,7 @@ useEffect(() => {
                     </div>
                     ) : (
                     <p className="py-12 text-center text-sm text-white/75">
-                        Belum ada pemasukan bulan ini.
+                        Belum ada pemasukan pada periode ini.
                     </p>
                     )}
                 </div>
@@ -467,36 +607,111 @@ useEffect(() => {
             </div>
             </div>
 
-     {/* filter bulan dan tahun */}
-    <div className="mt-5 flex flex-wrap gap-2">
-    <select
-        value={selectedMonth}
-        onChange={(event) => setSelectedMonth(Number(event.target.value))}
-        className="rounded-xl border border-sand bg-white px-3 py-2 text-sm"
-        aria-label="Pilih bulan"
-    >
-        {Array.from({ length: 12 }, (_, month) => (
-        <option key={month} value={month}>
-            {new Intl.DateTimeFormat("id-ID", { month: "long" }).format(
-            new Date(2026, month, 1),
-            )}
-        </option>
-        ))}
-    </select>
+            {/* filter periode dan kantong */}
+            <div className="mt-5 flex flex-wrap items-end gap-3">
+            <select
+                value={selectedMonth}
+                onChange={(event) => setSelectedMonth(Number(event.target.value))}
+                disabled={useCustomRange}
+                className="rounded-xl border border-sand bg-white px-3 py-2 text-sm disabled:opacity-50"
+                aria-label="Pilih bulan"
+            >
+                {Array.from({ length: 12 }, (_, month) => (
+                <option key={month} value={month}>
+                    {new Intl.DateTimeFormat("id-ID", { month: "long" }).format(
+                    new Date(2026, month, 1),
+                    )}
+                </option>
+                ))}
+            </select>
 
-    <select
-        value={selectedYear}
-        onChange={(event) => setSelectedYear(Number(event.target.value))}
-        className="rounded-xl border border-sand bg-white px-3 py-2 text-sm"
-        aria-label="Pilih tahun"
-    >
-        {yearOptions.map((year) => (
-        <option key={year} value={year}>
-            {year}
-        </option>
-        ))}
-    </select>
-    </div>
+            <select
+                value={selectedYear}
+                onChange={(event) => setSelectedYear(Number(event.target.value))}
+                disabled={useCustomRange}
+                className="rounded-xl border border-sand bg-white px-3 py-2 text-sm disabled:opacity-50"
+                aria-label="Pilih tahun"
+            >
+                {yearOptions.map((year) => (
+                <option key={year} value={year}>
+                    {year}
+                </option>
+                ))}
+            </select>
+
+            <select
+                value={selectedWallet}
+                onChange={(event) => setSelectedWallet(event.target.value)}
+                className="rounded-xl border border-sand bg-white px-3 py-2 text-sm"
+                aria-label="Filter kantong"
+            >
+                <option value="all">Semua kantong</option>
+                {walletOptions.map((wallet) => (
+                <option key={wallet.id} value={wallet.id}>
+                    {wallet.name}
+                </option>
+                ))}
+            </select>
+            </div>
+
+            {/* filter rentang tanggal */}
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+            <div>
+                <label
+                htmlFor="filter-dari-tanggal"
+                className="block text-xs text-brand-soft"
+                >
+                Dari tanggal
+                </label>
+                <input
+                id="filter-dari-tanggal"
+                type="date"
+                value={dateFrom}
+                max={dateTo || undefined}
+                onChange={(event) => setDateFrom(event.target.value)}
+                className="mt-1 rounded-xl border border-sand bg-white px-3 py-2 text-sm"
+                />
+            </div>
+
+            <div>
+                <label
+                htmlFor="filter-sampai-tanggal"
+                className="block text-xs text-brand-soft"
+                >
+                Sampai tanggal
+                </label>
+                <input
+                id="filter-sampai-tanggal"
+                type="date"
+                value={dateTo}
+                min={dateFrom || undefined}
+                onChange={(event) => setDateTo(event.target.value)}
+                className="mt-1 rounded-xl border border-sand bg-white px-3 py-2 text-sm"
+                />
+            </div>
+
+            {filterActive && (
+                <button
+                type="button"
+                onClick={resetFilters}
+                className="rounded-xl border border-sand px-4 py-2 text-sm font-semibold text-brand hover:bg-page"
+                >
+                Atur ulang filter
+                </button>
+            )}
+            </div>
+
+            {useCustomRange && (
+            <p className="mt-2 text-xs text-brand-soft">
+                Rentang tanggal sedang dipakai, jadi pilihan bulan dan tahun dinonaktifkan.
+            </p>
+            )}
+
+            {rangeInvalid && (
+            <p role="alert" className="mt-2 text-sm text-merah">
+                Tanggal awal tidak boleh setelah tanggal akhir. Rentang tanggal diabaikan.
+            </p>
+            )}
 
             <div className="mt-4 divide-y divide-sand">
             {/* daftar transaksi : loading, error, data, atau kosong */}
@@ -604,12 +819,114 @@ useEffect(() => {
                     </button>
                 </div>
 
-                <p className="mt-5 text-sm text-brand-soft">
-                    {selectedTransaction.date}
-                </p>
-                <p className="mt-1 text-2xl font-bold text-brand">
-                    {formatRupiah(selectedTransaction.amount)}
-                </p>
+                {isEditing ? (
+                    <form onSubmit={saveTransactionEdit} className="mt-5 space-y-3">
+                        <label className="block text-sm font-medium text-brand">
+                            Catatan
+                            <input
+                                type="text"
+                                value={editForm.note}
+                                onChange={(event) =>
+                                    setEditForm({ ...editForm, note: event.target.value })
+                                }
+                                className="mt-1 w-full rounded-xl border border-sand px-3 py-2"
+                            />
+                        </label>
+
+                        <label className="block text-sm font-medium text-brand">
+                            Jumlah (Rp)
+                            <input
+                                type="number"
+                                min="1"
+                                value={editForm.amount}
+                                onChange={(event) =>
+                                    setEditForm({ ...editForm, amount: event.target.value })
+                                }
+                                className="mt-1 w-full rounded-xl border border-sand px-3 py-2"
+                                required
+                            />
+                        </label>
+
+                        <label className="block text-sm font-medium text-brand">
+                            Tanggal
+                            <input
+                                type="date"
+                                value={editForm.transaction_date}
+                                onChange={(event) =>
+                                    setEditForm({
+                                        ...editForm,
+                                        transaction_date: event.target.value,
+                                    })
+                                }
+                                className="mt-1 w-full rounded-xl border border-sand px-3 py-2"
+                                required
+                            />
+                        </label>
+
+                        {actionError && (
+                            <p role="alert" className="text-sm text-merah">{actionError}</p>
+                        )}
+
+                        <div className="flex gap-2">
+                            <button
+                                type="submit"
+                                disabled={actionLoading}
+                                className="rounded-xl bg-brand px-4 py-2 font-semibold text-white disabled:opacity-50"
+                            >
+                                {actionLoading ? "Menyimpan..." : "Simpan perubahan"}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setIsEditing(false);
+                                    setActionError("");
+                                }}
+                                className="rounded-xl border border-sand px-4 py-2"
+                            >
+                                Batal
+                            </button>
+                        </div>
+                    </form>
+                ) : (
+                    <>
+                        <p className="mt-5 text-sm text-brand-soft">
+                            {selectedTransaction.date}
+                        </p>
+                        <p className="mt-1 text-2xl font-bold text-brand">
+                            {formatRupiah(selectedTransaction.amount)}
+                        </p>
+
+                        {actionError && (
+                            <p role="alert" className="mt-3 text-sm text-merah">{actionError}</p>
+                        )}
+
+                        <div className="mt-4 flex gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setEditForm({
+                                        amount: String(selectedTransaction.amount),
+                                        transaction_date: selectedTransaction.dateISO,
+                                        note: selectedTransaction.note || "",
+                                    });
+                                    setActionError("");
+                                    setIsEditing(true);
+                                }}
+                                className="rounded-xl bg-brand px-4 py-2 font-semibold text-white"
+                            >
+                                Ubah
+                            </button>
+                            <button
+                                type="button"
+                                onClick={deleteSelectedTransaction}
+                                disabled={actionLoading}
+                                className="rounded-xl bg-red-100 px-4 py-2 font-semibold text-red-700 disabled:opacity-50"
+                            >
+                                {actionLoading ? "Memproses..." : "Hapus"}
+                            </button>
+                        </div>
+                    </>
+                )}
 
                 <div className="mt-5">
                     <h3 className="mb-2 font-semibold text-brand">Foto bukti</h3>
