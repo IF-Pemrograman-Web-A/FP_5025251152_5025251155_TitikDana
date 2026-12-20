@@ -251,3 +251,6 @@ Daftar endpoint berikut sudah diringkas hanya untuk kebutuhan fitur wajib:
 
 - Wanhardo
   https://share.gemini.google/7ryBDUSYww8u
+
+- Sunyananda
+  https://chatgpt.com/s/cx_6b27c94040a88191a181076f324b317d
